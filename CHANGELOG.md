@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-11-28
+
 ### Fixed
 
 - Keep accepting Loki log writes while one write pod restarts.
@@ -108,4 +110,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed failing build-artifact CI job, added `.ats/main.yaml` skipping all app-test-suite scenarios
 - Fixed the failing `build-chart` CI job, added `.abs/.kube-linter.yaml` excluding the checks that the vendored `mimir`, `loki` and `grafana` wrappers trip.
 
-[Unreleased]: https://github.com/giantswarm/observability-platform/tree/main
+[Unreleased]: https://github.com/giantswarm/observability-platform/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/giantswarm/observability-platform/releases/tag/v0.1.0
