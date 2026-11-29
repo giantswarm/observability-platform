@@ -6,11 +6,10 @@
 #                          reference. Unset, ATS_CHART_PATH applies, then PLATFORM_CHART.
 #
 # LOCAL_CONFIG names the config file. Unset, setup/config/config.env applies.
-# A variable set in the environment wins over the config file. Under app-test-suite
-# (ATS_CHART_PATH set), every toggle is on: the tests need the whole setup.
+# A variable set in the environment wins over the config file. With ATS_CHART_PATH set,
+# every toggle is on.
 #
-# Under app-test-suite, it writes .env.verify, the target of the tests. It does not apply
-# agentcredentials.yaml.
+# With ATS_CHART_PATH set, it writes .env.verify. It does not apply agentcredentials.yaml.
 set -euo pipefail
 
 # Giant Swarm's OCI registry for Helm charts. Every release comes from it, except a
@@ -167,8 +166,9 @@ esac
 
 # --- Gateway and certificates --------------------------------------------------
 
-# --force-conflicts: app-test-suite applies its own Gateway API and Prometheus Operator
-# CRDs first. The CRDs of the Envoy Gateway chart and of this chart take over their fields.
+# --force-conflicts: with ATS_CHART_PATH set, the cluster can already serve Gateway API and
+# Prometheus Operator CRDs from another field manager. The CRDs of the Envoy Gateway chart
+# and of this chart take over their fields.
 FORCE=()
 if [ "$ATS" = true ]; then
   FORCE=(--force-conflicts)
@@ -309,8 +309,8 @@ esac
   --namespace "$NAMESPACE" --create-namespace "${FORCE[@]}" \
   "${VALUES[@]}" "${OVERRIDES[@]}"
 
-# The target of the tests, under app-test-suite. The kind cluster maps the Envoy Gateway
-# `https` NodePort to 127.0.0.1:8443.
+# With ATS_CHART_PATH set: the kind cluster maps the Envoy Gateway `https` NodePort to
+# 127.0.0.1:8443.
 if [ "$ATS" = true ]; then
   cat > "$ROOT/.env.verify" <<EOF
 KUBE_CONTEXT=$CONTEXT
