@@ -13,7 +13,7 @@
 #
 # This file sets no object storage: add `global.objectStorage`, see
 # docs/OBJECT_STORAGE.md. On kind, USE_LOCAL_PROFILE in setup/config/config.env
-# applies values/observability-platform-local.yaml first, for small sizing and
+# applies helm/observability-platform/values-local.yaml first, for small sizing and
 # an object store in the cluster. This file still applies after it, and wins.
 # ---------------------------------------------------------------------------
 global:
@@ -32,7 +32,7 @@ observability-platform-api:
             headers:
               - name: Authorization
                 valuePrefix: "Bearer "
-# Grafana's PostgreSQL backups, to Garage. observability-platform-local.yaml points them at Garage.
+# Grafana's PostgreSQL backups, to Garage. values-local.yaml points them at Garage.
 grafana:
   postgresqlCluster:
     backup:

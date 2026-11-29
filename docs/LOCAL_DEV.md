@@ -9,7 +9,7 @@ follows `global.objectStorage.backend`:
 - `s3`: [Garage](https://garagehq.deuxfleurs.fr/), a single-node S3-compatible store.
 - `azure`: [Azurite](https://github.com/Azure/Azurite), Microsoft's Azure Storage emulator.
 
-The kind setup runs Garage by default. `values/observability-platform-local.yaml` sets `backend: s3` and
+The kind setup runs Garage by default. `values-local.yaml` sets `backend: s3` and
 `localObjectStorage.enabled: true`.
 
 The chart computes the Garage endpoint, the region `garage` and plain HTTP. It ignores
@@ -43,12 +43,12 @@ make local-up
   they support `s3` only.
 
 The chart computes Garage's endpoint and credentials for Mimir, Loki and Tempo, but the grafana
-subchart can't see them. For Grafana's backups, `values/observability-platform-local.yaml` repeats them: Garage's
+subchart can't see them. For Grafana's backups, `values-local.yaml` repeats them: Garage's
 endpoint in `global.objectStorage.s3` (`garage.monitoring.svc.cluster.local:3900`, region
 `garage`, `insecure: true`), and `grafana.postgresqlCluster.objectStorage.s3.existingSecret.name:
-garage-credentials`. Running Garage without `values/observability-platform-local.yaml`, set both before turning
+garage-credentials`. Running Garage without `values-local.yaml`, set both before turning
 backups on; the render fails until you do.
-- the chart in namespace `monitoring`, with `values/observability-platform-local.yaml` and `values/observability-platform.yaml`,
+- the chart in namespace `monitoring`, with `values-local.yaml` and `values/observability-platform.yaml`,
   on the `s3` backend with Garage
 - the external API, with Envoy Gateway and a JWKS server. See [EXTERNAL_API.md](./EXTERNAL_API.md).
 - the agent write routes, at `mimir.localhost`, `write.loki.localhost` and `tempo.localhost`,

@@ -11,10 +11,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Deliver the installer as a tar archive with the install script, its configuration, the values files and the docs.
 
-### Changed
-
-- Move the local profile to `values/observability-platform-local.yaml`.
-
 ## [0.1.0] - 2026-11-28
 
 ### Added

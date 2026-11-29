@@ -251,7 +251,7 @@ fi
 VALUES=()
 OVERRIDES=()
 if enabled USE_LOCAL_PROFILE; then
-  VALUES=(--values "$ROOT/values/observability-platform-local.yaml")
+  VALUES=(--values "$ROOT/helm/observability-platform/values-local.yaml")
   if [ "$LOCAL_BACKEND" = azure ]; then
     # Backups support the s3 backend only.
     OVERRIDES+=(--set global.objectStorage.backend=azure

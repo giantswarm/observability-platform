@@ -356,9 +356,9 @@ tests:
           path: spec.template.spec.containers[0].image
           value: example.com/aws-cli:1
 
-  - it: deploys Garage and no Azurite with observability-platform-local.yaml
+  - it: deploys Garage and no Azurite with values-local.yaml
     values:
-      - ../../../values/observability-platform-local.yaml
+      - ../values-local.yaml
     asserts:
       - hasDocuments:
           count: 1
@@ -388,9 +388,9 @@ tests:
           count: 0
         template: templates/local-object-storage/azurite-secret.yaml
 
-  - it: deploys Azurite and no Garage with observability-platform-local.yaml and the azure backend
+  - it: deploys Azurite and no Garage with values-local.yaml and the azure backend
     values:
-      - ../../../values/observability-platform-local.yaml
+      - ../values-local.yaml
     # The override setup/scripts/install.sh applies with LOCAL_BACKEND=azure.
     set:
       global.objectStorage.backend: azure
@@ -426,7 +426,7 @@ tests:
   - it: creates the grafanaPostgresql bucket in Garage
     template: templates/local-object-storage/garage-init-job.yaml
     values:
-      - ../../../values/observability-platform-local.yaml
+      - ../values-local.yaml
     asserts:
       - matchRegex:
           path: spec.template.spec.containers[0].command[2]
@@ -435,7 +435,7 @@ tests:
   - it: creates the grafanaPostgresql container in Azurite
     template: templates/local-object-storage/azurite-init-job.yaml
     values:
-      - ../../../values/observability-platform-local.yaml
+      - ../values-local.yaml
       - values/azure.yaml
     asserts:
       - matchRegex:
