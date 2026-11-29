@@ -154,6 +154,17 @@ case "$CHART" in
   *) [ -e "$CHART" ] || CHART=$ROOT/$CHART ;;
 esac
 
+# A registry chart must be readable before anything is installed: the private registry
+# needs a login.
+case "$CHART" in
+  oci://*)
+    HOST=${CHART#oci://}
+    HOST=${HOST%%/*}
+    "${HELM[@]}" show chart "$CHART" ${PLATFORM_CHART_VERSION:+--version "$PLATFORM_CHART_VERSION"} >/dev/null \
+      || fail "cannot read $CHART${PLATFORM_CHART_VERSION:+ $PLATFORM_CHART_VERSION}: run \`helm registry login $HOST\`, or check the version"
+    ;;
+esac
+
 # --- Gateway and certificates --------------------------------------------------
 
 # --force-conflicts: app-test-suite applies its own Gateway API and Prometheus Operator
