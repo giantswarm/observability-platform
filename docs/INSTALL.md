@@ -231,10 +231,10 @@ kubectl create secret generic observability-platform-object-storage --namespace 
 
 ## Step 3 — Configure and install
 
-Your copy of `config.env` configures the install script. Its `PLATFORM_CHART_VERSION` is the
-release of the Platform chart the installer installs. The script pulls it from
-`oci://gsoci.azurecr.io/charts/giantswarm/observability-platform`. Set:
+Your copy of `config.env` configures the install script. Set:
 
+- `PLATFORM_CHART_VERSION` to the release of the Platform chart to install. The script pulls
+  it from `oci://gsoci.azurecr.io/charts/giantswarm/observability-platform`.
 - `PLATFORM_VALUES` to your values file, then any other values files, separated by spaces.
   Later files win.
 - `KUBE_CONTEXT` to your cluster's context, or leave it empty for the current context.
