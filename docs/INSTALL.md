@@ -283,11 +283,13 @@ The script installs, in this order:
 4. The Secret `grafana-secret-key`, as toggled.
 5. The observability-platform chart, with the values files in `PLATFORM_VALUES`.
 
-The Platform chart comes from Giant Swarm's private OCI registry,
-`oci://gsociprivate.azurecr.io/charts/giantswarm`. The other charts come from Giant Swarm's
-public OCI registry, `oci://gsoci.azurecr.io/charts/giantswarm`. The machine that runs the
-script needs HTTPS access to `gsociprivate.azurecr.io` and `gsoci.azurecr.io`. The script checks
-that it can read the Platform chart before it installs anything.
+- The Platform chart comes from Giant Swarm's private OCI registry,
+  `oci://gsociprivate.azurecr.io/charts/giantswarm`.
+- The other charts come from Giant Swarm's public OCI registry,
+  `oci://gsoci.azurecr.io/charts/giantswarm`.
+- The machine that runs the script needs HTTPS access to `gsociprivate.azurecr.io` and
+  `gsoci.azurecr.io`.
+- The script checks that it can read the Platform chart before it installs anything.
 
 The script turns off the chart features whose prerequisites the cluster lacks, and prints a note
 for each: the routes and the external API without Envoy Gateway, the external API while it
