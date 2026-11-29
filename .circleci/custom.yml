@@ -31,7 +31,7 @@ jobs:
     shell: powershell.exe -ExecutionPolicy Bypass
     steps:
       - checkout
-      - run: .\tests\installer\run.ps1
+      - run: ./tests/installer/run.ps1
 
 workflows:
   build:
