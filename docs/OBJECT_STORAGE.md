@@ -12,7 +12,7 @@ One value, `global.objectStorage.backend`, picks the backend for Mimir, Loki and
 together. It has no default.
 
 For development you need none of this. `localObjectStorage.enabled` runs a store in the
-cluster: Garage for `s3`, Azurite for `azure`. See [Try it on kind](./INSTALL.md#try-it-on-kind).
+cluster: Garage for `s3`, Azurite for `azure`.
 
 ## Shared model
 

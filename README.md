@@ -74,8 +74,7 @@ Related projects, not part of the chart:
 
 ## Getting started
 
-- **On your laptop:** the install script runs the whole platform on kind. See [Try it on kind](docs/INSTALL.md#try-it-on-kind).
-- **On a cluster:** follow the [Installation guide](docs/INSTALL.md).
+Follow the [Installation guide](docs/INSTALL.md).
 
 ## Documentation
 
@@ -94,13 +93,13 @@ Related projects, not part of the chart:
 
 ## Contributing
 
-Each component is developed in its own repository, linked above. This repository holds the chart that turns them into one platform. [Local development](https://github.com/giantswarm/observability-platform/blob/main/docs/LOCAL_DEV.md) covers the development setup and the tests.
+Each component is developed in its own repository, linked above. This repository holds the chart that turns them into one platform.
 
-Issues and pull requests are welcome. Please sign off your commits under the [DCO](https://github.com/giantswarm/observability-platform/blob/main/DCO).
+Issues and pull requests are welcome. Please sign off your commits under the [DCO](DCO).
 
 ## Security
 
-Please report vulnerabilities through [Giant Swarm's responsible disclosure](https://www.giantswarm.io/responsible-disclosure). See [SECURITY.md](https://github.com/giantswarm/observability-platform/blob/main/SECURITY.md).
+Please report vulnerabilities through [Giant Swarm's responsible disclosure](https://www.giantswarm.io/responsible-disclosure). See [SECURITY.md](SECURITY.md).
 
 ## License
 

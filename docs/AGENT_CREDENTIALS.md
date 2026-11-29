@@ -44,7 +44,7 @@ These routes need Envoy Gateway, as the API does, but not the API itself.
 > [!IMPORTANT]
 > The default `parentRefs` of the four routes name a Gateway called `giantswarm-default` in the
 > `envoy-gateway-system` namespace, with a listener called `https`. That is the Gateway on Giant
-> Swarm installations and in the [kind setup](./INSTALL.md#try-it-on-kind). On your cluster, update the
+> Swarm installations and the one `CREATE_GATEWAY` of the install script creates. On your cluster, update the
 > **observability-platform chart's values**: set the `parentRefs` of **every** backend route,
 > for Mimir (`mimir.routes.gateway`), Loki (`loki.gatewayRoute`) and Tempo (`tempo.routes.https`
 > and `tempo.routes.grpc`), to the name and namespace of the Gateway you deployed, and to the name

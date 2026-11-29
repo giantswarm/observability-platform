@@ -1,7 +1,6 @@
 # Installation
 
-This guide installs the Observability Platform on a cluster you own, step by step. To try it on
-your laptop first, see [Try it on kind](#try-it-on-kind).
+This guide installs the Observability Platform on a cluster you own, step by step.
 
 1. Check the [required prerequisites](#required-prerequisites).
 2. Pick the [optional features](#optional-features) you want.
@@ -323,108 +322,6 @@ kubectl get secret alloy-metrics -n my-team -o jsonpath='{.data.password}' | bas
 ```
 
 [AGENT_CREDENTIALS.md](./AGENT_CREDENTIALS.md#configure-an-agent) configures Alloy with it.
-
-## Try it on kind
-
-This runs the whole platform on a [kind](https://kind.sigs.k8s.io/) cluster on your laptop.
-The local profile, [`values/observability-platform-local.yaml`](../values/observability-platform-local.yaml),
-runs one replica per component and Garage, an S3-compatible store, in the cluster. A local JWT
-issuer and a self-signed certificate stand in for your OIDC issuer and your certificate. Do not
-use this setup anywhere real.
-
-It needs `kind`, `kubectl`, `helm`, `curl` and around 6 GiB of free memory.
-
-### Create the cluster
-
-The config maps the Gateway's NodePorts to `127.0.0.1:8080` and `127.0.0.1:8443`:
-
-```bash
-cat > kind-config.yaml <<'EOF'
-kind: Cluster
-apiVersion: kind.x-k8s.io/v1alpha4
-networking:
-  # Empty: the node and its pods inherit no search domain from the host.
-  dnsSearch: []
-nodes:
-  - role: control-plane
-    extraPortMappings:
-      - containerPort: 30080
-        hostPort: 8080
-        listenAddress: 127.0.0.1
-      - containerPort: 30443
-        hostPort: 8443
-        listenAddress: 127.0.0.1
-EOF
-kind create cluster --config kind-config.yaml
-```
-
-### Install
-
-Turn every toggle on, then create one AgentCredential per backend in namespace `agents`:
-
-```bash
-INSTALL_ENVOY_GATEWAY=true CREATE_GATEWAY=true GATEWAY_OVERLAY=kind \
-  INSTALL_CERT_MANAGER=true INSTALL_PLUGIN_BARMAN_CLOUD=true \
-  DEPLOY_JWT_ISSUER=true CREATE_TLS_SECRET=true \
-  USE_LOCAL_PROFILE=true KUBE_CONTEXT=kind-kind \
-  setup/scripts/install.sh
-kubectl --context kind-kind apply -f setup/config/agentcredentials.yaml
-```
-
-Add `LOCAL_BACKEND=azure` to run Azurite, the Azure Storage emulator, instead of Garage.
-Grafana's backups then stay off: they support the `s3` backend only.
-
-The pods take a few minutes to start. Mimir, Loki and Tempo restart a few times while the store
-starts:
-
-```bash
-kubectl --context kind-kind get pods -n monitoring
-```
-
-### Log in to Grafana
-
-Log in at <https://grafana.localhost:8443> as `admin`. The chart generates a random password and
-stores it in the `grafana` Secret:
-
-```bash
-kubectl --context kind-kind get secret grafana -n monitoring -o jsonpath='{.data.admin-password}' | base64 -d; echo
-```
-
-The Gateway serves a self-signed certificate, so browsers show a security warning. The install
-script writes the certificate to `setup/config/.keys/tls.crt`.
-
-### Send data through the external API
-
-The local issuer signs tokens valid for one hour:
-
-```bash
-API=https://observability.localhost:8443
-TOKEN=$(kubectl --context kind-kind exec -n jwt-issuer deploy/jwks -c signer -- /scripts/jwt.sh token)
-AUTH=(--cacert setup/config/.keys/tls.crt -H "Authorization: Bearer $TOKEN" -H "X-Scope-OrgID: default")
-```
-
-The requests in [EXTERNAL_API.md](./EXTERNAL_API.md#send-data) then run as written.
-
-### Push with an AgentCredential
-
-The operator writes a Secret next to each AgentCredential. Push a log line with the `logs`
-credential:
-
-```bash
-CRED="$(kubectl --context kind-kind get secret logs -n agents -o jsonpath='{.data.username}' | base64 -d):$(kubectl --context kind-kind get secret logs -n agents -o jsonpath='{.data.password}' | base64 -d)"
-curl -sS -o /dev/null -w '%{http_code}\n' --cacert setup/config/.keys/tls.crt -u "$CRED" \
-  -H "X-Scope-OrgID: default" -H "Content-Type: application/json" https://write.loki.localhost:8443/loki/api/v1/push \
-  -d '{"streams":[{"stream":{"job":"basic-auth-test"},"values":[["'"$(date +%s)"'000000000","hello"]]}]}'
-```
-
-The push returns `204`. See [AGENT_CREDENTIALS.md](./AGENT_CREDENTIALS.md) for the other backends.
-
-### Delete
-
-```bash
-kind delete cluster
-rm -rf kind-config.yaml setup/config/.keys
-```
 
 ## Uninstall
 

@@ -147,7 +147,7 @@ To check your values are valid, you can run `helm template` without a cluster. P
 > [!IMPORTANT]
 > The default `parentRefs` name a Gateway called `giantswarm-default` in the
 > `envoy-gateway-system` namespace, with a listener called `https`. That is the Gateway on
-> Giant Swarm installations and in the [kind setup](./INSTALL.md#try-it-on-kind). On your cluster, set the
+> Giant Swarm installations and the one `CREATE_GATEWAY` of the install script creates. On your cluster, set the
 > `parentRefs` of **every** component (`loki`, `mimir`, `tempo` and `basicAuth`) to the name
 > and namespace of your Gateway, and to the name of its HTTPS listener in `sectionName`. If they
 > don't match, the routes are never attached and the API doesn't answer. Or create a Gateway
@@ -261,9 +261,6 @@ Get a JWT from your OIDC issuer. Set the API address and the request headers:
 API=https://observability.<global.domain>
 AUTH=(-H "Authorization: Bearer <JWT>" -H "X-Scope-OrgID: <tenant>")
 ```
-
-In the [kind setup](./INSTALL.md#send-data-through-the-external-api), use its `API` and
-`AUTH` instead. They point at the local certificate and token.
 
 Push a metric through OTLP:
 
