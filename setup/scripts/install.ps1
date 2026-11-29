@@ -299,6 +299,12 @@ if ($IsOci) {
   }
 }
 
+# Get-VersionArgs VERSION: `--version VERSION`, or nothing when VERSION is empty. Windows
+# PowerShell 5.1 drops an empty argument, which would leave a bare --version.
+function Get-VersionArgs([string]$Version) {
+  if ($Version) { return @('--version', $Version) }
+}
+
 # --- Gateway and certificates --------------------------------------------------
 
 # --force-conflicts: with ATS_CHART_PATH set, the cluster can already serve Gateway API and
@@ -317,8 +323,8 @@ function Invoke-Apply([string[]]$CreateArgs) {
 if (Enabled 'INSTALL_ENVOY_GATEWAY') {
   $version = Setting 'ENVOY_GATEWAY_VERSION'
   Write-Log "Installing Envoy Gateway $version"
-  Invoke-Tool 'helm' ($Helm + @('upgrade', '--install', 'eg', 'oci://docker.io/envoyproxy/gateway-helm',
-      '--version', $version) + $Force + @('--namespace', 'envoy-gateway-system', '--create-namespace',
+  Invoke-Tool 'helm' ($Helm + @('upgrade', '--install', 'eg', 'oci://docker.io/envoyproxy/gateway-helm') +
+      @(Get-VersionArgs $version) + $Force + @('--namespace', 'envoy-gateway-system', '--create-namespace',
       '--wait', '--timeout', '10m'))
 }
 
@@ -332,8 +338,8 @@ if (Enabled 'INSTALL_CERT_MANAGER') {
   if (Test-Crd 'gateways.gateway.networking.k8s.io') {
     $certManagerArgs = @('--set', 'extraArgs={--enable-gateway-api}')
   }
-  Invoke-Tool 'helm' ($Helm + @('upgrade', '--install', 'cert-manager', 'oci://quay.io/jetstack/charts/cert-manager',
-      '--version', $version, '--namespace', 'cert-manager', '--create-namespace',
+  Invoke-Tool 'helm' ($Helm + @('upgrade', '--install', 'cert-manager', 'oci://quay.io/jetstack/charts/cert-manager') +
+      @(Get-VersionArgs $version) + @('--namespace', 'cert-manager', '--create-namespace',
       '--set', 'crds.enabled=true') + $certManagerArgs + @('--wait', '--timeout', '10m'))
 }
 
@@ -384,16 +390,16 @@ if (Enabled 'CREATE_GATEWAY') {
 
 $version = Setting 'OPERATOR_VERSION'
 Write-Log "Installing the observability-operator $version"
-Invoke-Tool 'helm' ($Helm + @('upgrade', '--install', 'observability-operator', "$Registry/observability-operator",
-    '--version', $version,
+Invoke-Tool 'helm' ($Helm + @('upgrade', '--install', 'observability-operator', "$Registry/observability-operator") +
+    @(Get-VersionArgs $version) + @(
     '--namespace', $Namespace, '--create-namespace',
     '--values', (Join-Path $Root 'values/observability-operator.yaml'), '--wait', '--timeout', '5m'))
 
 if (Enabled 'INSTALL_CNPG') {
   $version = Setting 'CNPG_VERSION'
   Write-Log "Installing the CloudNativePG operator $version"
-  Invoke-Tool 'helm' ($Helm + @('upgrade', '--install', 'cloudnative-pg', "$Registry/cloudnative-pg",
-      '--version', $version,
+  Invoke-Tool 'helm' ($Helm + @('upgrade', '--install', 'cloudnative-pg', "$Registry/cloudnative-pg") +
+      @(Get-VersionArgs $version) + @(
       '--namespace', $Namespace, '--create-namespace',
       '--values', (Join-Path $Root 'values/cloudnative-pg.yaml'), '--wait', '--timeout', '5m'))
 }
@@ -401,8 +407,8 @@ if (Enabled 'INSTALL_CNPG') {
 if (Enabled 'INSTALL_PLUGIN_BARMAN_CLOUD') {
   $version = Setting 'PLUGIN_BARMAN_CLOUD_VERSION'
   Write-Log "Installing the barman-cloud plugin $version"
-  Invoke-Tool 'helm' ($Helm + @('upgrade', '--install', 'plugin-barman-cloud', "$Registry/plugin-barman-cloud",
-      '--version', $version,
+  Invoke-Tool 'helm' ($Helm + @('upgrade', '--install', 'plugin-barman-cloud', "$Registry/plugin-barman-cloud") +
+      @(Get-VersionArgs $version) + @(
       '--namespace', $Namespace, '--create-namespace',
       '--values', (Join-Path $Root 'values/plugin-barman-cloud.yaml'), '--wait', '--timeout', '5m'))
 }
