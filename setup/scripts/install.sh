@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Installs the platform and the prerequisites setup/config/config.env turns on.
-# `make local-up` and the app-test-suite pre-hook run it too.
+# Run it from this folder, the one that holds setup/ and values/.
 #
 #   install.sh [<chart>]   <chart> is the chart directory, a packaged .tgz or an OCI
 #                          reference. Unset, ATS_CHART_PATH applies, then PLATFORM_CHART.
@@ -77,8 +77,8 @@ CONTEXT=${KUBE_CONTEXT:-$("${KUBECTL[@]}" config current-context)}
 # has_crd NAME: true when the cluster serves the CRD NAME.
 has_crd() { "${KUBECTL[@]}" get crd "$1" >/dev/null 2>&1; }
 
-# The Platform chart's values files, in order. Relative paths are relative to the
-# repository root.
+# The Platform chart's values files, in order. Relative paths are relative to this
+# folder.
 read -r -a VALUES_FILES <<< "${PLATFORM_VALUES:-values/observability-platform.yaml}"
 [ ${#VALUES_FILES[@]} -gt 0 ] || fail "PLATFORM_VALUES names no values file"
 for i in "${!VALUES_FILES[@]}"; do
@@ -298,9 +298,8 @@ esac
   --namespace "$NAMESPACE" --create-namespace "${FORCE[@]}" \
   "${VALUES[@]}" "${OVERRIDES[@]}"
 
-# The target of the tests in tests/ats, under app-test-suite. kind maps the Envoy Gateway
-# `https` NodePort to 127.0.0.1:8443 (.ats/kind-config.yaml). `make local-up` writes its
-# own.
+# The target of the tests, under app-test-suite. The kind cluster maps the Envoy Gateway
+# `https` NodePort to 127.0.0.1:8443.
 if [ "$ATS" = true ]; then
   cat > "$ROOT/.env.verify" <<EOF
 KUBE_CONTEXT=$CONTEXT

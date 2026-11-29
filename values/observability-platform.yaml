@@ -2,8 +2,8 @@
 # Platform chart values: the configuration of the chart and its features.
 #
 # setup/scripts/install.sh installs the chart with the files PLATFORM_VALUES lists in
-# setup/config/config.env, this one by default. To change it, copy it outside the
-# repository, point PLATFORM_VALUES at the copy, and add more values files after it for
+# setup/config/config.env, this one by default. To change it, copy it outside this
+# folder, point PLATFORM_VALUES at the copy, and add more values files after it for
 # specific settings. See docs/INSTALL.md.
 #
 # The defaults turn on the external API, the agent write routes, Grafana's backups and
@@ -12,8 +12,8 @@
 # the cluster lacks its prerequisite.
 #
 # This file sets no object storage: add `global.objectStorage`, see
-# docs/OBJECT_STORAGE.md. The local kind setup (`make local-up`) sets USE_LOCAL_PROFILE,
-# which applies values/observability-platform-local.yaml first, for small sizing and
+# docs/OBJECT_STORAGE.md. On kind, USE_LOCAL_PROFILE in setup/config/config.env
+# applies values/observability-platform-local.yaml first, for small sizing and
 # an object store in the cluster. This file still applies after it, and wins.
 # ---------------------------------------------------------------------------
 global:
