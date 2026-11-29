@@ -37,9 +37,9 @@ tests:
             OBS_S3_REGION: ""
             OBS_S3_INSECURE: "false"
 
-  - it: sets all 14 OBS_* keys with values-local.yaml and the azure backend
+  - it: sets all 14 OBS_* keys with observability-platform-local.yaml and the azure backend
     values:
-      - ../values-local.yaml
+      - ../../../values/observability-platform-local.yaml
     # The override setup/scripts/install.sh applies with LOCAL_BACKEND=azure.
     set:
       global.objectStorage.backend: azure
@@ -109,9 +109,9 @@ tests:
             OBS_S3_REGION: ""
             OBS_S3_INSECURE: "false"
 
-  - it: sets all 14 OBS_* keys with values-local.yaml
+  - it: sets all 14 OBS_* keys with observability-platform-local.yaml
     values:
-      - ../values-local.yaml
+      - ../../../values/observability-platform-local.yaml
     asserts:
       - equal:
           path: data

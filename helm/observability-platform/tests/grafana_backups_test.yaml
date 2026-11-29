@@ -177,10 +177,10 @@ tests:
 
   # The local Garage store (giantswarm/observability-platform#189 review).
 
-  - it: backs up to Garage with values-local.yaml
+  - it: backs up to Garage with observability-platform-local.yaml
     template: charts/grafana/templates/cnpg/objectstore-backup.yaml
     values:
-      - ../values-local.yaml
+      - ../../../values/observability-platform-local.yaml
     set:
       grafana.postgresqlCluster.backup.enabled: true
     asserts:
@@ -196,7 +196,7 @@ tests:
   - it: fails with Garage and backups on but no Garage endpoint for the subchart
     template: charts/grafana/templates/cnpg/objectstore-backup.yaml
     values:
-      - ../values-local.yaml
+      - ../../../values/observability-platform-local.yaml
     set:
       grafana.postgresqlCluster.backup.enabled: true
       global.objectStorage.s3.endpoint: ""
@@ -207,7 +207,7 @@ tests:
   - it: fails with Garage and backups on but no garage-credentials Secret for the subchart
     template: templates/check-grafana-backups.yaml
     values:
-      - ../values-local.yaml
+      - ../../../values/observability-platform-local.yaml
     set:
       grafana.postgresqlCluster.backup.enabled: true
       grafana.postgresqlCluster.objectStorage.s3.existingSecret.name: ""
@@ -218,7 +218,7 @@ tests:
   - it: passes with Garage and backups off, whatever the Garage values
     template: templates/check-grafana-backups.yaml
     values:
-      - ../values-local.yaml
+      - ../../../values/observability-platform-local.yaml
     set:
       global.objectStorage.s3.endpoint: ""
     asserts:

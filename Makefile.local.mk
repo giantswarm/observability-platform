@@ -59,12 +59,11 @@ verify-health: ## Run the read-only health checks against the platform the input
 ##@ Installer
 
 # The installer archive holds what install.sh needs, without the repository: the scripts,
-# their config, the values files, the local profile and the docs. Its config.env pins
+# their config, the values files and the docs. Its config.env pins
 # PLATFORM_CHART_VERSION to the chart version of this tree.
 INSTALLER_VERSION ?= $(shell sed -n 's/^version: //p' helm/observability-platform/Chart.yaml)
 INSTALLER_NAME = observability-platform-installer-$(INSTALLER_VERSION)
-INSTALLER_FILES := README.md LICENSE CHANGELOG.md docs setup values \
-  helm/observability-platform/values-local.yaml
+INSTALLER_FILES := README.md LICENSE CHANGELOG.md docs setup values
 
 installer: ## Package the install script, its config, the values and the docs into build/observability-platform-installer-<version>.tar.gz.
 	rm -rf build/$(INSTALLER_NAME) build/$(INSTALLER_NAME).tar.gz
