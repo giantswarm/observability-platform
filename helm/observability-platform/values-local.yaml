@@ -1,9 +1,7 @@
 # ---------------------------------------------------------------------------
 # Local development profile.
 #
-#   helm install observability-platform helm/observability-platform \
-#     --namespace monitoring \
-#     --values helm/observability-platform/values-local.yaml
+# setup/scripts/install.sh applies it with USE_LOCAL_PROFILE=true, before PLATFORM_VALUES.
 #
 # Optimised for a small memory footprint, roughly 5 Gi for the whole release.
 #

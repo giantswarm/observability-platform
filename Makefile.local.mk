@@ -15,7 +15,7 @@ LOCAL_TOGGLES := INSTALL_ENVOY_GATEWAY=true CREATE_GATEWAY=true INSTALL_CERT_MAN
 # Markers `make verify` selects.
 VERIFY_MARKERS ?= smoke or verify
 
-.PHONY: local-up local-ats local-token local-down verify verify-health
+.PHONY: local-up local-ats local-token local-down verify verify-health installer
 
 local-up: ## Create a kind cluster running the chart and the external API. LOCAL_BACKEND=azure runs Azurite.
 	kind create cluster --config .ats/kind-config.yaml
@@ -55,3 +55,24 @@ verify: ## Verify the platform the inputs or .env.verify name. VERIFY_MARKERS se
 
 verify-health: ## Run the read-only health checks against the platform the inputs or .env.verify name. Needs no external API.
 	cd tests/ats && uv run pytest -m health -v -rs --tb=short
+
+##@ Installer
+
+# The installer archive holds what install.sh needs, without the repository: the scripts,
+# their config, the values files, the local profile and the docs, without docs/LOCAL_DEV.md. Its config.env pins
+# PLATFORM_CHART_VERSION to the chart version of this tree.
+INSTALLER_VERSION ?= $(shell sed -n 's/^version: //p' helm/observability-platform/Chart.yaml)
+INSTALLER_NAME = observability-platform-installer-$(INSTALLER_VERSION)
+INSTALLER_FILES := README.md LICENSE CHANGELOG.md DCO SECURITY.md docs setup values \
+  helm/observability-platform/values-local.yaml ':!docs/LOCAL_DEV.md'
+
+installer: ## Package the install script, its config, the values and the docs into build/observability-platform-installer-<version>.tar.gz.
+	rm -rf build/$(INSTALLER_NAME) build/$(INSTALLER_NAME).tar.gz
+	mkdir -p build/$(INSTALLER_NAME)
+	# Tracked files only: no local keys, no untracked notes.
+	git ls-files -z $(INSTALLER_FILES) | tar --null -T - -cf - | tar -xf - -C build/$(INSTALLER_NAME)
+	sed 's/^PLATFORM_CHART_VERSION=.*/PLATFORM_CHART_VERSION=$(INSTALLER_VERSION)/' \
+	  setup/config/config.env > build/$(INSTALLER_NAME)/setup/config/config.env
+	tar -czf build/$(INSTALLER_NAME).tar.gz -C build $(INSTALLER_NAME)
+	rm -rf build/$(INSTALLER_NAME)
+	@echo "Wrote build/$(INSTALLER_NAME).tar.gz"

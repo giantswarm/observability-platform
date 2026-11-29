@@ -1,4 +1,5 @@
-# kind overlay: exposes the Envoy Service as NodePorts that .ats/kind-config.yaml maps to the host.
+# kind overlay: exposes the Envoy Service as NodePorts 30080 and 30443, for a kind cluster
+# that maps them to the host.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:

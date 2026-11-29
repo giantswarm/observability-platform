@@ -1,15 +1,13 @@
 # Installation
 
-This guide installs the Observability Platform on a cluster you own, step by step. To try it on
-your laptop first, see [LOCAL_DEV.md](./LOCAL_DEV.md).
+This guide installs the Observability Platform on a cluster you own, step by step.
 
 1. Check the [required prerequisites](#required-prerequisites).
 2. Pick the [optional features](#optional-features) you want.
 3. [Write the platform values](#step-1--write-the-platform-values).
 4. [Create the Secrets](#step-2--create-the-secrets).
 5. [Configure and install](#step-3--configure-and-install).
-6. Optional: [verify](#step-4--verify-optional).
-7. Optional: [send data](#step-5--send-data-optional).
+6. Optional: [send data](#step-4--send-data-optional).
 
 > [!IMPORTANT]
 > **The namespace is `monitoring`.** The chart and its operators all install there.
@@ -26,7 +24,7 @@ lists the requirements in detail: sizing, cluster add-ons, network access and pr
 | A conformant cluster with a default StorageClass | `kubectl get storageclass` shows one `(default)` | [Prepare your environment](https://docs.giantswarm.io/overview/observability/standalone/prepare-your-environment/), [EKS_CLUSTER.md](./EKS_CLUSTER.md) |
 | metrics-server | `kubectl top nodes` prints usage | [Prepare your environment](https://docs.giantswarm.io/overview/observability/standalone/prepare-your-environment/) |
 | `kubectl` and `helm`, with cluster-admin | `kubectl auth can-i '*' '*' --all-namespaces` prints `yes` | |
-| A clone of this repository | Run every command from its root | It holds the chart, the values of the other releases, the install script and the checks |
+| The installer, extracted | Run every command from this folder | [Get the installer](#get-the-installer). It holds the install script, its configuration, the values of every release and these docs |
 | Five private buckets, in S3, an S3-compatible store or Azure Blob Storage | Your store lists them | [OBJECT_STORAGE.md](./OBJECT_STORAGE.md#buckets) |
 | Credentials with read and write access to the buckets | | [OBJECT_STORAGE.md](./OBJECT_STORAGE.md#credentials) |
 
@@ -45,13 +43,23 @@ installs their releases.
 | **Alert routing** | Alerts reach your receivers | Your Alertmanager config | [ALERTING.md](./ALERTING.md) |
 | **IRSA or workload identity** | Object storage access without static keys | An IAM role or a managed identity | [OBJECT_STORAGE.md](./OBJECT_STORAGE.md#ambient-credentials-and-irsa) |
 
+### Get the installer
+
+The installer is the archive `observability-platform-installer-<version>.tar.gz`. Its version is
+the release of the Platform chart it installs. Extract it and change into its folder:
+
+```bash
+tar -xzf observability-platform-installer-<version>.tar.gz
+cd observability-platform-installer-<version>
+```
+
 ## Step 1 — Write the platform values
 
 The install script installs the chart with the configuration defined in
 [`values/observability-platform.yaml`](../values/observability-platform.yaml). Copy it, and the
-script's configuration [`setup/config/config.env`](../setup/config/config.env), outside the
-repository. Your changes then stay out of the files that `make local-up` uses and `git pull`
-updates:
+script's configuration [`setup/config/config.env`](../setup/config/config.env), outside this
+folder. Your changes then stay out of the files that the next installer version
+replaces:
 
 ```bash
 mkdir -p "$HOME/observability-platform"
@@ -226,9 +234,7 @@ kubectl create secret generic observability-platform-object-storage --namespace 
 Your copy of `config.env` configures the install script. Set:
 
 - `PLATFORM_CHART_VERSION` to the release of the Platform chart to install. The script pulls
-  it from `oci://gsoci.azurecr.io/charts/giantswarm/observability-platform`. Until the chart's
-  first release is out, set `PLATFORM_CHART=helm/observability-platform` to install it from your
-  clone instead.
+  it from `oci://gsoci.azurecr.io/charts/giantswarm/observability-platform`.
 - `PLATFORM_VALUES` to your values file, then any other values files, separated by spaces.
   Later files win.
 - `KUBE_CONTEXT` to your cluster's context, or leave it empty for the current context.
@@ -270,9 +276,8 @@ The script installs, in this order:
 4. The Secret `grafana-secret-key`, as toggled.
 5. The observability-platform chart, with the values files in `PLATFORM_VALUES`.
 
-Every chart comes from Giant Swarm's OCI registry, `oci://gsoci.azurecr.io/charts/giantswarm`,
-except a Platform chart you install from your clone. The machine that runs the script needs
-HTTPS access to `gsoci.azurecr.io`.
+Every chart comes from Giant Swarm's OCI registry, `oci://gsoci.azurecr.io/charts/giantswarm`.
+The machine that runs the script needs HTTPS access to `gsoci.azurecr.io`.
 
 The script turns off the chart features whose prerequisites the cluster lacks, and prints a note
 for each: the routes and the external API without Envoy Gateway, the external API while it
@@ -294,43 +299,7 @@ kubectl get pods --namespace monitoring
 
 The install notes print how to reach Grafana and log in.
 
-## Step 4 — Verify (optional)
-
-The checks need [`uv`](https://docs.astral.sh/uv/). They read the target from `.env.verify` at the
-repository root, or from the same variables in the environment.
-
-The health checks only read the cluster and work on any install. They check that the PVCs are
-bound, that no container was OOMKilled, and that the routes and Gateways are accepted. Without
-`.env.verify`, they use the current kubectl context:
-
-```bash
-make verify-health
-```
-
-The full checks also write and read data through every route. They need the Gateway, the Grafana
-route, the agent write routes and the external API.
-
-> [!WARNING]
-> The full checks change the platform. They write test data to the `default` tenant, create a
-> namespace with AgentCredentials and rule groups, and restart Grafana.
-
-Write `.env.verify`:
-
-```bash
-KUBE_CONTEXT=<your-kube-context>
-# A command that prints a JWT from your OIDC issuer.
-OBS_TOKEN_COMMAND=<command>
-# Only when your Gateway certificate comes from a private CA.
-# OBS_CA_BUNDLE=/path/to/ca.crt
-```
-
-Run the full checks:
-
-```bash
-make verify
-```
-
-## Step 5 — Send data (optional)
+## Step 4 — Send data (optional)
 
 Agents push with AgentCredentials, through the agent write routes. Create one per agent and
 backend:
