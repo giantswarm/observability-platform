@@ -8,7 +8,12 @@ INSTALLER_BASH=${INSTALLER_BASH:-bash}
 PATH=$PWD/tests/installer/bin:$PATH
 INSTALLER_TEST_LOG=$(mktemp)
 export PATH INSTALLER_TEST_LOG
-trap 'rm -rf "$INSTALLER_TEST_LOG" setup/config/.keys' EXIT
+# The runs write setup/config/.keys: move a developer's aside and restore it at the end.
+KEYS_BACKUP=$(mktemp -d)
+if [ -d setup/config/.keys ]; then mv setup/config/.keys "$KEYS_BACKUP/"; fi
+trap 'rm -rf "$INSTALLER_TEST_LOG" setup/config/.keys
+if [ -d "$KEYS_BACKUP/.keys" ]; then mv "$KEYS_BACKUP/.keys" setup/config/; fi
+rm -rf "$KEYS_BACKUP"' EXIT
 
 # The default run takes config.env only.
 unset INSTALL_ENVOY_GATEWAY CREATE_GATEWAY INSTALL_CERT_MANAGER DEPLOY_JWT_ISSUER \

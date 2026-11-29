@@ -51,6 +51,14 @@ function Invoke-Installer([string]$Name, [string[]]$Expected, [string[]]$Unexpec
   Write-Host "PASS $Name"
 }
 
+# The runs write setup\config\.keys: move a developer's aside and restore it at the end.
+# Copy-Item and Remove-Item work across volumes.
+$keysBackup = Join-Path ([IO.Path]::GetTempPath()) ([IO.Path]::GetRandomFileName())
+if (Test-Path setup\config\.keys) {
+  Copy-Item setup\config\.keys $keysBackup -Recurse -Force
+  Remove-Item setup\config\.keys -Recurse -Force
+}
+
 try {
   foreach ($name in $toggles.Keys) { Set-Item "Env:$name" $toggles[$name] }
   Invoke-Installer 'all toggles on' -Expected @(
@@ -74,4 +82,8 @@ try {
 } finally {
   Remove-Item $env:INSTALLER_TEST_LOG -ErrorAction SilentlyContinue
   Remove-Item setup\config\.keys -Recurse -Force -ErrorAction SilentlyContinue
+  if (Test-Path $keysBackup) {
+    Copy-Item $keysBackup setup\config\.keys -Recurse -Force
+    Remove-Item $keysBackup -Recurse -Force
+  }
 }
