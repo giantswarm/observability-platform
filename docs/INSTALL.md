@@ -226,7 +226,7 @@ kubectl create secret generic observability-platform-object-storage --namespace 
 Your copy of `config.env` configures the install script. Set:
 
 - `PLATFORM_CHART_VERSION` to the release of the Platform chart to install. The script pulls
-  it from `oci://gsoci.azurecr.io/charts/giantswarm/observability-platform`. Until the chart's
+  it from `oci://gsociprivate.azurecr.io/charts/giantswarm/observability-platform`. Until the chart's
   first release is out, set `PLATFORM_CHART=helm/observability-platform` to install it from your
   clone instead.
 - `PLATFORM_VALUES` to your values file, then any other values files, separated by spaces.
@@ -256,6 +256,13 @@ The comments in `config.env` describe each setting, with the release versions. B
 changes anything, the script checks that the toggles fit together, and that Grafana's database
 will have the CNPG operator and the Secret `grafana-secret-key`.
 
+Log in to Giant Swarm's private registry, which holds the Platform chart. Giant Swarm gives you
+the credentials:
+
+```bash
+helm registry login gsociprivate.azurecr.io
+```
+
 Run the install script with your copy of `config.env`:
 
 ```bash
@@ -270,9 +277,12 @@ The script installs, in this order:
 4. The Secret `grafana-secret-key`, as toggled.
 5. The observability-platform chart, with the values files in `PLATFORM_VALUES`.
 
-Every chart comes from Giant Swarm's OCI registry, `oci://gsoci.azurecr.io/charts/giantswarm`,
-except a Platform chart you install from your clone. The machine that runs the script needs
-HTTPS access to `gsoci.azurecr.io`.
+The Platform chart comes from Giant Swarm's private OCI registry,
+`oci://gsociprivate.azurecr.io/charts/giantswarm`, except a Platform chart you install from your
+clone. The other charts come from Giant Swarm's public OCI registry,
+`oci://gsoci.azurecr.io/charts/giantswarm`. The machine that runs the script needs HTTPS access
+to `gsociprivate.azurecr.io` and `gsoci.azurecr.io`. The script checks that it can read the
+Platform chart before it installs anything.
 
 The script turns off the chart features whose prerequisites the cluster lacks, and prints a note
 for each: the routes and the external API without Envoy Gateway, the external API while it
