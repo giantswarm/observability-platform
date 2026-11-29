@@ -1,11 +1,13 @@
 # Runs setup\scripts\install.ps1 against the stub kubectl and helm in tests\installer\bin,
-# once with every toggle on and once with setup\config\config.env, and checks the calls.
+# with every toggle on, with setup\config\config.env and with a config in bash syntax, and
+# checks the calls.
 # Run it from the repository root. It runs on Windows PowerShell 5.1.
 $ErrorActionPreference = 'Stop'
 
 Write-Host "PowerShell $($PSVersionTable.PSVersion)"
 $env:PATH = "$PWD\tests\installer\bin;$env:PATH"
 $env:INSTALLER_TEST_LOG = [IO.Path]::GetTempFileName()
+$config = [IO.Path]::GetTempFileName()
 # The PowerShell that runs this script runs install.ps1 too, in a child process, the way a
 # user runs it.
 $shell = [Diagnostics.Process]::GetCurrentProcess().MainModule.FileName
@@ -79,7 +81,18 @@ try {
     'upgrade --install cloudnative-pg'
     'upgrade --install observability-platform'
   ) -Unexpected @('upgrade --install eg')
+
+  # The config syntax of bash: `export`, an inline comment, $NAME and ${NAME}. The values
+  # file exists only when its path expands.
+  $env:INSTALLER_TEST_ROOT = "$PWD"
+  Set-Content -LiteralPath $config -Encoding Ascii -Value ((Get-Content setup\config\config.env) + @(
+      'export KUBE_CONTEXT=parsed # the context'
+      'PLATFORM_VALUES="${INSTALLER_TEST_ROOT}/values$UNSET_NAME/observability-platform.yaml"'
+    ))
+  $env:LOCAL_CONFIG = $config
+  Invoke-Installer 'config syntax' -Expected @('--kube-context parsed') -Unexpected @('the context')
 } finally {
+  Remove-Item $config -ErrorAction SilentlyContinue
   Remove-Item $env:INSTALLER_TEST_LOG -ErrorAction SilentlyContinue
   Remove-Item setup\config\.keys -Recurse -Force -ErrorAction SilentlyContinue
   if (Test-Path $keysBackup) {
