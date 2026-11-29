@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Install from Windows with the PowerShell script `setup/scripts/install.ps1`.
+
 ### Fixed
 
 - Install from macOS with the bash it ships with.

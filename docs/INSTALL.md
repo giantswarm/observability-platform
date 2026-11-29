@@ -24,6 +24,7 @@ lists the requirements in detail: sizing, cluster add-ons, network access and pr
 | A conformant cluster with a default StorageClass | `kubectl get storageclass` shows one `(default)` | [Prepare your environment](https://docs.giantswarm.io/overview/observability/standalone/prepare-your-environment/), [EKS_CLUSTER.md](./EKS_CLUSTER.md) |
 | metrics-server | `kubectl top nodes` prints usage | [Prepare your environment](https://docs.giantswarm.io/overview/observability/standalone/prepare-your-environment/) |
 | `kubectl` and `helm`, with cluster-admin | `kubectl auth can-i '*' '*' --all-namespaces` prints `yes` | |
+| bash on Linux and macOS, PowerShell 5.1 or later on Windows | `bash --version` or `$PSVersionTable.PSVersion` prints the version | |
 | The installer, extracted | Run every command from this folder | [Get the installer](#get-the-installer). It holds the install script, its configuration, the values of every release and these docs |
 | Five private buckets, in S3, an S3-compatible store or Azure Blob Storage | Your store lists them | [OBJECT_STORAGE.md](./OBJECT_STORAGE.md#buckets) |
 | Credentials with read and write access to the buckets | | [OBJECT_STORAGE.md](./OBJECT_STORAGE.md#credentials) |
@@ -273,6 +274,13 @@ Run the install script with your copy of `config.env`:
 
 ```bash
 LOCAL_CONFIG="$HOME/observability-platform/config.env" setup/scripts/install.sh
+```
+
+On Windows, in PowerShell:
+
+```powershell
+$env:LOCAL_CONFIG = "$HOME\observability-platform\config.env"
+powershell -ExecutionPolicy Bypass -File setup\scripts\install.ps1
 ```
 
 The script installs, in this order:
