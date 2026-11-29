@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Add `make installer`, which packages the install script, its configuration, the values files and the docs into a tar archive.
+
 ## [0.1.0] - 2026-11-28
 
 ### Fixed
