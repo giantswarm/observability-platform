@@ -12,7 +12,7 @@ One value, `global.objectStorage.backend`, picks the backend for Mimir, Loki and
 together. It has no default.
 
 For development you need none of this. `localObjectStorage.enabled` runs a store in the
-cluster: Garage for `s3`, Azurite for `azure`. See [LOCAL_DEV.md](./LOCAL_DEV.md).
+cluster: Garage for `s3`, Azurite for `azure`. See [Try it on kind](./INSTALL.md#try-it-on-kind).
 
 ## Shared model
 
@@ -86,7 +86,6 @@ namespace. It renders while Mimir, Loki or Tempo is enabled. Every key is always
 | `OBS_S3_INSECURE` | `false` | `s3.insecure`, `true` or `false` |
 
 Under `localObjectStorage.enabled` the chart computes the Azurite or Garage values instead.
-See [LOCAL_DEV.md](./LOCAL_DEV.md).
 
 How the values reach the components:
 
@@ -658,14 +657,15 @@ The `buckets` values above are the defaults. With the container names from this 
 only `backend` and `accountName` are required.
 
 `accountName` has one alternative: `global.objectStorage.azure.connectionString` takes a
-full connection string — see [LOCAL_DEV.md](./LOCAL_DEV.md). Tempo does not support it.
+full connection string. Tempo does not support it.
 With `tempo.enabled`, set `accountName` and the secret from Step 4. The render fails on
 `connectionString` with Tempo enabled outside `localObjectStorage`.
 
 Install into the namespace holding the secret from Step 4:
 
 ```bash
-helm install observability-platform helm/observability-platform \
+helm install observability-platform oci://gsoci.azurecr.io/charts/giantswarm/observability-platform \
+  --version <version> \
   --namespace monitoring --values values.yaml
 ```
 
@@ -725,7 +725,8 @@ endpoint serves plain HTTP.
 Install into the namespace holding the credentials Secret:
 
 ```bash
-helm install observability-platform helm/observability-platform \
+helm install observability-platform oci://gsoci.azurecr.io/charts/giantswarm/observability-platform \
+  --version <version> \
   --namespace monitoring --values values.yaml
 ```
 
@@ -838,7 +839,8 @@ tempo:
 Check the rendered configs:
 
 ```bash
-helm template observability-platform helm/observability-platform \
+helm template observability-platform oci://gsoci.azurecr.io/charts/giantswarm/observability-platform \
+  --version <version> \
   --namespace monitoring --values values.yaml --values overrides.yaml \
   --show-only charts/mimir/charts/mimir/templates/mimir-config.yaml \
   --show-only charts/loki/charts/loki/templates/config.yaml \

@@ -17,7 +17,7 @@ The Observability Platform takes proven open-source projects, [Mimir](https://gi
 It is built from the components behind the [observability platform](https://docs.giantswarm.io/overview/observability/) that [Giant Swarm](https://www.giantswarm.io) runs for its customers. This chart installs them on any conformant cluster, such as kind or EKS, without a Giant Swarm management cluster.
 
 > [!NOTE]
-> The chart is in active development and has no tagged release yet. You install it from this repository, and its values may still change.
+> The platform is in active development. Its values may still change.
 
 ```mermaid
 flowchart LR
@@ -74,7 +74,7 @@ Related projects, not part of the chart:
 
 ## Getting started
 
-- **On your laptop:** `make local-up` runs the whole platform on kind. See [Local development](docs/LOCAL_DEV.md).
+- **On your laptop:** the install script runs the whole platform on kind. See [Try it on kind](docs/INSTALL.md#try-it-on-kind).
 - **On a cluster:** follow the [Installation guide](docs/INSTALL.md).
 
 ## Documentation
@@ -91,17 +91,16 @@ Related projects, not part of the chart:
 | [External API](docs/EXTERNAL_API.md) | Authenticated ingest and read from outside the cluster |
 | [Agent credentials](docs/AGENT_CREDENTIALS.md) | Credentials for agents that push metrics, logs and traces |
 | [Alerting](docs/ALERTING.md) | The default Alertmanager config and how to provide your own |
-| [Local development](docs/LOCAL_DEV.md) | The kind setup, test data, smoke tests and chart unit tests |
 
 ## Contributing
 
-Each component is developed in its own repository, linked above. This repository holds the chart that turns them into one platform, in [`helm/observability-platform`](helm/observability-platform). [Local development](docs/LOCAL_DEV.md) covers the kind setup and the tests.
+Each component is developed in its own repository, linked above. This repository holds the chart that turns them into one platform. [Local development](https://github.com/giantswarm/observability-platform/blob/main/docs/LOCAL_DEV.md) covers the development setup and the tests.
 
-Issues and pull requests are welcome. Please sign off your commits under the [DCO](DCO).
+Issues and pull requests are welcome. Please sign off your commits under the [DCO](https://github.com/giantswarm/observability-platform/blob/main/DCO).
 
 ## Security
 
-Please report vulnerabilities through [Giant Swarm's responsible disclosure](https://www.giantswarm.io/responsible-disclosure). See [SECURITY.md](SECURITY.md).
+Please report vulnerabilities through [Giant Swarm's responsible disclosure](https://www.giantswarm.io/responsible-disclosure). See [SECURITY.md](https://github.com/giantswarm/observability-platform/blob/main/SECURITY.md).
 
 ## License
 

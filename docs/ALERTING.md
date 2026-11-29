@@ -32,9 +32,8 @@ The chart creates the Secret `alertmanager-config` for `global.tenant`. It needs
 - `mimir.enabled`
 - `mimir.mimir.alertmanager.enabled`
 
-Each file in `helm/observability-platform/files/alertmanager` becomes one key of the Secret. The
-default `alertmanager.yaml` routes every alert to the `default` receiver. That receiver has no
-integrations.
+The Secret holds one key, `alertmanager.yaml`. It routes every alert to the `default` receiver.
+That receiver has no integrations.
 
 To use your own config, follow the steps below.
 

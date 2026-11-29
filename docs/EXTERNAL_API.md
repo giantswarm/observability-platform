@@ -31,7 +31,8 @@ A request missing either one gets a `401`.
 
 ## Prerequisites
 
-The chart does not install these, but the Makefile does for local kind setups (`make local-up`).
+The chart does not install these. The toggles of `setup/scripts/install.sh` install them: see
+[INSTALL.md](./INSTALL.md#step-3--configure-and-install).
 
 - [Envoy Gateway](https://gateway.envoyproxy.io/). It brings the Gateway API CRDs.
 - A Gateway with an HTTPS listener. Its hostname covers `observability.<global.domain>`, or it
@@ -146,7 +147,7 @@ To check your values are valid, you can run `helm template` without a cluster. P
 > [!IMPORTANT]
 > The default `parentRefs` name a Gateway called `giantswarm-default` in the
 > `envoy-gateway-system` namespace, with a listener called `https`. That is the Gateway on
-> Giant Swarm installations and in the [local setup](./LOCAL_DEV.md). On your cluster, set the
+> Giant Swarm installations and in the [kind setup](./INSTALL.md#try-it-on-kind). On your cluster, set the
 > `parentRefs` of **every** component (`loki`, `mimir`, `tempo` and `basicAuth`) to the name
 > and namespace of your Gateway, and to the name of its HTTPS listener in `sectionName`. If they
 > don't match, the routes are never attached and the API doesn't answer. Or create a Gateway
@@ -261,7 +262,7 @@ API=https://observability.<global.domain>
 AUTH=(-H "Authorization: Bearer <JWT>" -H "X-Scope-OrgID: <tenant>")
 ```
 
-In the [local setup](./LOCAL_DEV.md#send-data-through-the-external-api), use its `API` and
+In the [kind setup](./INSTALL.md#send-data-through-the-external-api), use its `API` and
 `AUTH` instead. They point at the local certificate and token.
 
 Push a metric through OTLP:
