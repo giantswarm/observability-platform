@@ -664,7 +664,7 @@ With `tempo.enabled`, set `accountName` and the secret from Step 4. The render f
 Install into the namespace holding the secret from Step 4:
 
 ```bash
-helm install observability-platform oci://gsoci.azurecr.io/charts/giantswarm/observability-platform \
+helm install observability-platform oci://gsociprivate.azurecr.io/charts/giantswarm/observability-platform \
   --version <version> \
   --namespace monitoring --values values.yaml
 ```
@@ -725,7 +725,7 @@ endpoint serves plain HTTP.
 Install into the namespace holding the credentials Secret:
 
 ```bash
-helm install observability-platform oci://gsoci.azurecr.io/charts/giantswarm/observability-platform \
+helm install observability-platform oci://gsociprivate.azurecr.io/charts/giantswarm/observability-platform \
   --version <version> \
   --namespace monitoring --values values.yaml
 ```
@@ -839,7 +839,7 @@ tempo:
 Check the rendered configs:
 
 ```bash
-helm template observability-platform oci://gsoci.azurecr.io/charts/giantswarm/observability-platform \
+helm template observability-platform oci://gsociprivate.azurecr.io/charts/giantswarm/observability-platform \
   --version <version> \
   --namespace monitoring --values values.yaml --values overrides.yaml \
   --show-only charts/mimir/charts/mimir/templates/mimir-config.yaml \

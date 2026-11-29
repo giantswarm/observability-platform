@@ -12,8 +12,8 @@
 # With ATS_CHART_PATH set, it writes .env.verify. It does not apply agentcredentials.yaml.
 set -euo pipefail
 
-# Giant Swarm's OCI registry for Helm charts. Every release comes from it, except a
-# Platform chart given as a directory or a .tgz.
+# Giant Swarm's OCI registry for Helm charts. Every release comes from it, except the
+# Platform chart.
 REGISTRY=oci://gsoci.azurecr.io/charts/giantswarm
 # This script's directory, setup/scripts, and the setup files in setup/config.
 DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -151,6 +151,17 @@ CHART=${1:-${ATS_CHART_PATH:-$PLATFORM_CHART}}
 case "$CHART" in
   /* | oci://*) ;;
   *) [ -e "$CHART" ] || CHART=$ROOT/$CHART ;;
+esac
+
+# A registry chart must be readable before anything is installed: the private registry
+# needs a login.
+case "$CHART" in
+  oci://*)
+    HOST=${CHART#oci://}
+    HOST=${HOST%%/*}
+    "${HELM[@]}" show chart "$CHART" ${PLATFORM_CHART_VERSION:+--version "$PLATFORM_CHART_VERSION"} >/dev/null \
+      || fail "cannot read $CHART${PLATFORM_CHART_VERSION:+ $PLATFORM_CHART_VERSION}: run \`helm registry login $HOST\`, or check the version"
+    ;;
 esac
 
 # --- Gateway and certificates --------------------------------------------------
