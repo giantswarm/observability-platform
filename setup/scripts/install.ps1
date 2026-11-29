@@ -88,12 +88,36 @@ function Test-Tool([string]$Cmd, [string[]]$ToolArgs, [switch]$Quiet) {
 }
 
 if (-not (Test-Path -LiteralPath $Config -PathType Leaf)) { Fail "config file $Config not found" }
-# The environment wins: read the config, then take what the environment sets. A value in
-# matching quotes loses them, as in bash.
+# The environment wins: read the config, then take what the environment sets. As in bash,
+# a line can start with `export `, a value in matching quotes loses them, an unquoted value
+# loses a ` #` comment, and $NAME and ${NAME} expand outside single quotes.
 $S = @{}
+
+# Expand-Value TEXT: TEXT with $NAME and ${NAME} replaced by the value of NAME, from the
+# config read so far or the environment. HOME falls back to USERPROFILE. An unset NAME
+# expands to empty.
+function Expand-Value([string]$Text) {
+  return [regex]::Replace($Text, '\$(?:\{([A-Za-z_][A-Za-z0-9_]*)\}|([A-Za-z_][A-Za-z0-9_]*))', {
+      param($m)
+      $name = $m.Groups[1].Value + $m.Groups[2].Value
+      if ($S.ContainsKey($name)) { return [string]$S[$name] }
+      $value = [Environment]::GetEnvironmentVariable($name)
+      if ($null -eq $value -and $name -ceq 'HOME') { $value = $env:USERPROFILE }
+      return [string]$value
+    })
+}
+
 foreach ($line in Get-Content -LiteralPath $Config -Encoding UTF8) {
-  if ($line -match '^\s*([A-Za-z_][A-Za-z0-9_]*)=(.*)$') {
-    $S[$Matches[1]] = $Matches[2].Trim() -replace '^"(.*)"$', '$1' -replace "^'(.*)'$", '$1'
+  if ($line -match '^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)=(.*)$') {
+    $name = $Matches[1]
+    $raw = $Matches[2]
+    if ($raw.Trim() -match "^'([^']*)'(\s+#.*)?$") {
+      $S[$name] = $Matches[1]
+    } elseif ($raw.Trim() -match '^"([^"]*)"(\s+#.*)?$') {
+      $S[$name] = Expand-Value $Matches[1]
+    } else {
+      $S[$name] = Expand-Value (($raw -replace '\s#.*$', '').Trim())
+    }
   }
 }
 foreach ($name in $Settings) {
