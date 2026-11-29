@@ -3,7 +3,7 @@ name: observability-platform
 description: Giant Swarm Observability Platform - a self-hosted observability stack
 type: application
 appVersion: 0.0.0-dev
-version: 0.2.0-rc.1
+version: 0.2.0
 home: https://github.com/giantswarm/observability-platform
 icon: https://s.giantswarm.io/app-icons/giantswarm/1/light.svg
 annotations:
