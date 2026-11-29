@@ -67,6 +67,13 @@ mkdir -p "$HOME/observability-platform"
 cp values/observability-platform.yaml setup/config/config.env "$HOME/observability-platform/"
 ```
 
+On Windows, in PowerShell:
+
+```powershell
+New-Item -ItemType Directory -Force "$HOME\observability-platform"
+Copy-Item values\observability-platform.yaml, setup\config\config.env "$HOME\observability-platform\"
+```
+
 Edit your copy, `$HOME/observability-platform/observability-platform.yaml`. Its defaults use
 example hostnames under `localhost` and an example JWT issuer: replace them with yours.
 
@@ -230,6 +237,8 @@ kubectl create secret generic observability-platform-object-storage --namespace 
   --from-literal=AWS_SECRET_ACCESS_KEY="<secret-access-key>"
 ```
 
+In PowerShell, a backtick (`` ` ``) continues a line.
+
 ## Step 3 — Configure and install
 
 Your copy of `config.env` configures the install script. Set:
@@ -282,6 +291,9 @@ On Windows, in PowerShell:
 $env:LOCAL_CONFIG = "$HOME\observability-platform\config.env"
 powershell -ExecutionPolicy Bypass -File setup\scripts\install.ps1
 ```
+
+`PLATFORM_VALUES` splits on spaces: on Windows, keep the values files in a path without spaces.
+On Windows, `$env:NAME = ''` removes the variable `NAME`: set an empty value in the config file.
 
 The script installs, in this order:
 
