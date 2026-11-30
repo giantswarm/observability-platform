@@ -46,7 +46,7 @@ The `tracing` block samples every trace (`sampling_fraction = 1.0`). Lower it to
    `alloy-traces` next to them. Alloy reads the username and password of each one.
 
 2. Replace the placeholders under `alloy.alloy.extraEnv` in `docs/examples/alloy/values.yaml`.
-   The endpoints are in [Push with a credential](./AGENT_CREDENTIALS.md#push-with-a-credential):
+   The endpoints are in the [backend table](./AGENT_CREDENTIALS.md#push-with-agentcredentials):
 
    | Variable | Placeholder | Value |
    | --- | --- | --- |
