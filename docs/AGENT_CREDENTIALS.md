@@ -11,10 +11,10 @@ also need to read use the API for that, with a JWT or its
 
 An AgentCredential can **only push, and only to its own backend**.
 
-| Backend | `spec.backend` | Hostname | Push endpoints |
+| Backend | `spec.backend` | Hostname | Push paths |
 | --- | --- | --- | --- |
-| Mimir | `metrics` | `mimir.<global.domain>` | Prometheus remote-write at `/api/v1/push`, OTLP/HTTP at `/otlp/v1/metrics` |
-| Loki | `logs` | `write.loki.<global.domain>` | Loki push API at `/loki/api/v1/push`, OTLP/HTTP at `/otlp/v1/logs` |
+| Mimir | `metrics` | `mimir.<global.domain>` | `/api/v1/push`, `/otlp/v1/metrics` |
+| Loki | `logs` | `write.loki.<global.domain>` | `/loki/api/v1/push`, `/otlp/v1/logs` |
 | Tempo | `traces` | `tempo.<global.domain>` | OTLP/gRPC on port 443, OTLP/HTTP at `/tempo/v1/traces` |
 
 ## Turn it on
@@ -135,11 +135,7 @@ names the tenant in `X-Scope-OrgID`. Without the header, the HTTP paths answer `
 rejects gRPC calls with `no org id`. Read the Secret into the agent, for example with
 `secretKeyRef`. The push endpoints are in the [backend table](#push-with-agentcredentials).
 
-OTLP/HTTP exporters that append `/v1/metrics`, `/v1/logs` or `/v1/traces` themselves take the
-endpoint without that suffix, for example `https://tempo.<global.domain>/tempo`.
-
-[ALLOY.md](./ALLOY.md) deploys Alloy with these credentials and sends Alloy's own metrics, logs
-and traces.
+[ALLOY.md](./ALLOY.md) deploys Alloy with these credentials.
 
 Try a credential with `curl`. A `401` means the credential is wrong or belongs to another
 backend. The API answers `401` to every AgentCredential:
