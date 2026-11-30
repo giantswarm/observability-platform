@@ -11,12 +11,14 @@
 #   LOGS_URL         Loki's push URL
 #   TRACES_ENDPOINT  Tempo's OTLP/gRPC host and port
 #
-# The credentials come from the Secrets of agentcredentials.yaml.
+# `alloy.alloy.envFrom` loads the Secrets of agentcredentials.yaml, with a
+# prefix per backend.
 
 # The chart's defaults target Giant Swarm clusters. These values run on any
 # Kubernetes cluster: a Kubernetes NetworkPolicy, no Kyverno PolicyException,
 # no ServiceMonitor, since config.alloy scrapes Alloy itself, and no CRDs,
-# since config.alloy uses none.
+# since config.alloy uses none and the cluster may already serve other
+# versions of them.
 networkPolicy:
   flavor: kubernetes
 kyvernoPolicyExceptions:
@@ -27,13 +29,9 @@ alloy:
   controller:
     # One Alloy instance is enough to monitor itself.
     type: deployment
-    replicas: 1
   serviceMonitor:
     enabled: false
   alloy:
-    configMap:
-      # Set with `--set-file alloy.alloy.configMap.content=config.alloy`.
-      content: ''
     extraEnv:
     - name: CLUSTER
       value: my-cluster
@@ -45,33 +43,13 @@ alloy:
       value: https://write.loki.example.com/loki/api/v1/push
     - name: TRACES_ENDPOINT
       value: tempo.example.com:443
-    - name: METRICS_USERNAME
-      valueFrom:
-        secretKeyRef:
-          name: alloy-metrics
-          key: username
-    - name: METRICS_PASSWORD
-      valueFrom:
-        secretKeyRef:
-          name: alloy-metrics
-          key: password
-    - name: LOGS_USERNAME
-      valueFrom:
-        secretKeyRef:
-          name: alloy-logs
-          key: username
-    - name: LOGS_PASSWORD
-      valueFrom:
-        secretKeyRef:
-          name: alloy-logs
-          key: password
-    - name: TRACES_USERNAME
-      valueFrom:
-        secretKeyRef:
-          name: alloy-traces
-          key: username
-    - name: TRACES_PASSWORD
-      valueFrom:
-        secretKeyRef:
-          name: alloy-traces
-          key: password
+    envFrom:
+    - prefix: METRICS_
+      secretRef:
+        name: alloy-metrics
+    - prefix: LOGS_
+      secretRef:
+        name: alloy-logs
+    - prefix: TRACES_
+      secretRef:
+        name: alloy-traces

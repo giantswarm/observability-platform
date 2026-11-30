@@ -22,8 +22,8 @@ prometheus.remote_write "platform" {
 		headers = {"X-Scope-OrgID" = sys.env("TENANT")}
 
 		basic_auth {
-			username = sys.env("METRICS_USERNAME")
-			password = sys.env("METRICS_PASSWORD")
+			username = sys.env("METRICS_username")
+			password = sys.env("METRICS_password")
 		}
 	}
 
@@ -35,8 +35,6 @@ prometheus.remote_write "platform" {
 // ---------------------------------------------------------------------------
 
 logging {
-	level    = "info"
-	format   = "logfmt"
 	write_to = [loki.process.alloy.receiver]
 }
 
@@ -58,8 +56,8 @@ loki.write "platform" {
 		tenant_id = sys.env("TENANT")
 
 		basic_auth {
-			username = sys.env("LOGS_USERNAME")
-			password = sys.env("LOGS_PASSWORD")
+			username = sys.env("LOGS_username")
+			password = sys.env("LOGS_password")
 		}
 	}
 
@@ -73,18 +71,12 @@ loki.write "platform" {
 
 tracing {
 	sampling_fraction = 1.0
-	write_to          = [otelcol.processor.batch.alloy.input]
-}
-
-otelcol.processor.batch "alloy" {
-	output {
-		traces = [otelcol.exporter.otlp.platform.input]
-	}
+	write_to          = [otelcol.exporter.otlp.platform.input]
 }
 
 otelcol.auth.basic "traces" {
-	username = sys.env("TRACES_USERNAME")
-	password = sys.env("TRACES_PASSWORD")
+	username = sys.env("TRACES_username")
+	password = sys.env("TRACES_password")
 }
 
 otelcol.exporter.otlp "platform" {
