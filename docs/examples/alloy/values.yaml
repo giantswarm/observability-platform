@@ -1,6 +1,10 @@
-# Values for the grafana/alloy Helm chart. See docs/ALLOY.md.
+# Values for the Giant Swarm Alloy chart,
+# oci://gsoci.azurecr.io/charts/giantswarm/alloy. See docs/ALLOY.md.
 #
-# Replace the placeholders under `alloy.extraEnv`:
+# The chart wraps the upstream grafana/alloy chart under the key `alloy`, and
+# pulls its images from gsoci.azurecr.io.
+#
+# Replace the placeholders under `alloy.alloy.extraEnv`:
 #   CLUSTER          a name for the cluster Alloy runs in
 #   TENANT           the tenant to write to
 #   METRICS_URL      Mimir's remote-write URL
@@ -8,20 +12,29 @@
 #   TRACES_ENDPOINT  Tempo's OTLP/gRPC host and port
 #
 # The credentials come from the Secrets of agentcredentials.yaml.
-# The config uses no CRDs. The platform's cluster may already serve other versions of them.
-crds:
-  create: false
 
-controller:
-  # One Alloy instance is enough to monitor itself.
-  type: deployment
-  replicas: 1
-
+# The chart's defaults target Giant Swarm clusters. These values run on any
+# Kubernetes cluster: a Kubernetes NetworkPolicy, no Kyverno PolicyException,
+# no ServiceMonitor, since config.alloy scrapes Alloy itself, and no CRDs,
+# since config.alloy uses none.
+networkPolicy:
+  flavor: kubernetes
+kyvernoPolicyExceptions:
+  enabled: false
 alloy:
-  configMap:
-    # Set with `--set-file alloy.configMap.content=config.alloy`.
-    content: ""
-  extraEnv:
+  crds:
+    create: false
+  controller:
+    # One Alloy instance is enough to monitor itself.
+    type: deployment
+    replicas: 1
+  serviceMonitor:
+    enabled: false
+  alloy:
+    configMap:
+      # Set with `--set-file alloy.alloy.configMap.content=config.alloy`.
+      content: ''
+    extraEnv:
     - name: CLUSTER
       value: my-cluster
     - name: TENANT

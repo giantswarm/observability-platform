@@ -1,7 +1,9 @@
 # Monitor Alloy with the platform
 
-This sample deploys [Grafana Alloy](https://grafana.com/docs/alloy/latest/) with the
-`grafana/alloy` Helm chart. Alloy sends its own metrics, logs and traces to the platform, so the
+This sample deploys [Grafana Alloy](https://grafana.com/docs/alloy/latest/) with the Giant Swarm
+Alloy chart, `oci://gsoci.azurecr.io/charts/giantswarm/alloy`, from
+[alloy-app](https://github.com/giantswarm/alloy-app). The chart pulls its images from
+`gsoci.azurecr.io`. Alloy sends its own metrics, logs and traces to the platform, so the
 three backends get data from the first minute. Build on it to collect data from your workloads.
 
 The sample is in [`examples/alloy/`](./examples/alloy/):
@@ -9,7 +11,7 @@ The sample is in [`examples/alloy/`](./examples/alloy/):
 | File | Content |
 | --- | --- |
 | [`config.alloy`](./examples/alloy/config.alloy) | The Alloy configuration |
-| [`values.yaml`](./examples/alloy/values.yaml) | Values for the `grafana/alloy` chart, with placeholders for the endpoints and the tenant |
+| [`values.yaml`](./examples/alloy/values.yaml) | Values for the Giant Swarm Alloy chart, with placeholders for the endpoints and the tenant |
 | [`agentcredentials.yaml`](./examples/alloy/agentcredentials.yaml) | The namespace `alloy` and one AgentCredential per backend |
 
 ## What Alloy sends
@@ -43,7 +45,7 @@ The `tracing` block samples every trace (`sampling_fraction = 1.0`). Lower it to
    The observability-operator writes the Secrets `alloy-metrics`, `alloy-logs` and
    `alloy-traces` next to them. Alloy reads the username and password of each one.
 
-2. Replace the placeholders under `alloy.extraEnv` in `docs/examples/alloy/values.yaml`:
+2. Replace the placeholders under `alloy.alloy.extraEnv` in `docs/examples/alloy/values.yaml`:
 
    | Variable | Placeholder | Value |
    | --- | --- | --- |
@@ -56,14 +58,23 @@ The `tracing` block samples every trace (`sampling_fraction = 1.0`). Lower it to
 3. Install the chart:
 
    ```bash
-   helm upgrade --install alloy alloy --repo https://grafana.github.io/helm-charts \
-     --version 1.16.0 --namespace alloy \
+   helm upgrade --install alloy oci://gsoci.azurecr.io/charts/giantswarm/alloy \
+     --version 0.25.1 --namespace alloy \
      --values docs/examples/alloy/values.yaml \
-     --set-file alloy.configMap.content=docs/examples/alloy/config.alloy
+     --set-file alloy.alloy.configMap.content=docs/examples/alloy/config.alloy
    ```
 
-The values run one Alloy pod, as a Deployment. They turn off the chart's CRDs: the config uses
-none, and the cluster may already serve other versions of them.
+The chart wraps the upstream `grafana/alloy` chart under the key `alloy`, so the upstream values
+go under `alloy.`. The sample values run one Alloy pod, as a Deployment. They also turn off the
+chart's parts for Giant Swarm clusters, so the chart installs on any Kubernetes cluster:
+
+- `networkPolicy.flavor: kubernetes` renders a Kubernetes NetworkPolicy. The chart's default
+  renders a CiliumNetworkPolicy.
+- `kyvernoPolicyExceptions.enabled: false` skips the Kyverno PolicyException.
+- `alloy.serviceMonitor.enabled: false` skips the ServiceMonitor. `config.alloy` scrapes Alloy
+  itself.
+- `alloy.crds.create: false` skips the upstream chart's CRDs. `config.alloy` uses none, and the
+  cluster may already serve other versions of them.
 
 ## Verify
 
@@ -97,55 +108,31 @@ certificate comes from a private certificate authority, mount its certificate an
 
 ```yaml
 alloy:
-  extraEnv:
-    # ...the variables of values.yaml...
-    - name: SSL_CERT_FILE
-      value: /etc/ssl/gateway/ca.crt
-  mounts:
-    extra:
-      - name: gateway-ca
-        mountPath: /etc/ssl/gateway
-controller:
-  volumes:
-    extra:
-      - name: gateway-ca
-        configMap:
-          name: gateway-ca
+  alloy:
+    extraEnv:
+      # ...the variables of values.yaml...
+      - name: SSL_CERT_FILE
+        value: /etc/ssl/gateway/ca.crt
+    mounts:
+      extra:
+        # The chart's default. Alloy writes its data there.
+        - name: alloy-tmp
+          mountPath: /tmp/alloy
+        - name: gateway-ca
+          mountPath: /etc/ssl/gateway
+  controller:
+    volumes:
+      extra:
+        # The chart's default.
+        - name: alloy-tmp
+          emptyDir: {}
+        - name: gateway-ca
+          configMap:
+            name: gateway-ca
 ```
 
-`extraEnv` is a list: an override replaces it, so repeat the variables of `values.yaml`.
-
-## Run on the local kind setup
-
-[LOCAL_DEV.md](./LOCAL_DEV.md) sets up the platform on kind. Its write hostnames end in
-`.localhost`, which resolves to the pod itself, and its Gateway serves a self-signed certificate.
-In addition to the steps above:
-
-1. Set the variables to the local values: `TENANT` to `default`, the hostnames to
-   `mimir.localhost`, `write.loki.localhost` and `tempo.localhost`, on port 443.
-2. Put the certificate in the namespace `alloy`:
-
-   ```bash
-   kubectl create configmap gateway-ca -n alloy --from-file=ca.crt=setup/config/.keys/tls.crt
-   ```
-
-   Then add the values of [Use a private certificate authority](#use-a-private-certificate-authority).
-3. Resolve the three hostnames to the Envoy service. Read its cluster IP:
-
-   ```bash
-   kubectl get svc -n envoy-gateway-system \
-     -l gateway.envoyproxy.io/owning-gateway-name=giantswarm-default \
-     -o jsonpath='{.items[0].spec.clusterIP}'; echo
-   ```
-
-   Add it to `values.yaml`:
-
-   ```yaml
-   alloy:
-     hostAliases:
-       - ip: <cluster IP>
-         hostnames: [mimir.localhost, write.loki.localhost, tempo.localhost]
-   ```
+`extraEnv`, `mounts.extra` and `volumes.extra` are lists: an override replaces them, so repeat
+the variables of `values.yaml` and the chart's `alloy-tmp` volume.
 
 ## Uninstall
 
