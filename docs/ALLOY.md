@@ -1,18 +1,13 @@
 # Monitor Alloy with the platform
 
 This sample deploys [Grafana Alloy](https://grafana.com/docs/alloy/latest/) with the Giant Swarm
-Alloy chart, `oci://gsoci.azurecr.io/charts/giantswarm/alloy`, from
-[alloy-app](https://github.com/giantswarm/alloy-app). The chart pulls its images from
-`gsoci.azurecr.io`. Alloy sends its own metrics, logs and traces to the platform, so the
-three backends get data from the first minute. Build on it to collect data from your workloads.
+Alloy chart from [alloy-app](https://github.com/giantswarm/alloy-app). Alloy sends its own
+metrics, logs and traces to the platform, so the three backends get data from the first minute.
+Build on it to collect data from your workloads. Forward your components to the outputs
+`prometheus.remote_write.platform`, `loki.write.platform` and `otelcol.exporter.otlp.platform`,
+which already carry the endpoints, the tenant and the credentials.
 
-The sample is in [`examples/alloy/`](./examples/alloy/):
-
-| File | Content |
-| --- | --- |
-| [`config.alloy`](./examples/alloy/config.alloy) | The Alloy configuration |
-| [`values.yaml`](./examples/alloy/values.yaml) | Values for the Giant Swarm Alloy chart, with placeholders for the endpoints and the tenant |
-| [`agentcredentials.yaml`](./examples/alloy/agentcredentials.yaml) | The namespace `alloy` and one AgentCredential per backend |
+The sample is in [`examples/alloy/`](./examples/alloy/).
 
 ## What Alloy sends
 
@@ -36,16 +31,19 @@ The `tracing` block samples every trace (`sampling_fraction = 1.0`). Lower it to
 
 ## Install
 
-1. Create the namespace `alloy` and the three AgentCredentials:
+1. Create the namespace `alloy` and the three AgentCredentials of
+   [`agentcredentials.yaml`](./examples/alloy/agentcredentials.yaml):
 
    ```bash
    kubectl apply -f docs/examples/alloy/agentcredentials.yaml
    ```
 
    The observability-operator writes the Secrets `alloy-metrics`, `alloy-logs` and
-   `alloy-traces` next to them. Alloy reads the username and password of each one.
+   `alloy-traces` next to them. Alloy loads each one into its environment, under the prefix
+   `METRICS_`, `LOGS_` or `TRACES_`.
 
-2. Replace the placeholders under `alloy.alloy.extraEnv` in `docs/examples/alloy/values.yaml`.
+2. Replace the placeholders under `alloy.alloy.extraEnv` in
+   [`values.yaml`](./examples/alloy/values.yaml).
    The endpoints are in the [backend table](./AGENT_CREDENTIALS.md#push-with-agentcredentials):
 
    | Variable | Placeholder | Value |
@@ -56,7 +54,7 @@ The `tracing` block samples every trace (`sampling_fraction = 1.0`). Lower it to
    | `LOGS_URL` | `https://write.loki.example.com/loki/api/v1/push` | Loki's push API endpoint |
    | `TRACES_ENDPOINT` | `tempo.example.com:443` | Tempo's OTLP/gRPC endpoint, without a scheme |
 
-3. Install the chart:
+3. Install the chart with [`config.alloy`](./examples/alloy/config.alloy):
 
    ```bash
    helm upgrade --install alloy oci://gsoci.azurecr.io/charts/giantswarm/alloy \
@@ -65,17 +63,9 @@ The `tracing` block samples every trace (`sampling_fraction = 1.0`). Lower it to
      --set-file alloy.alloy.configMap.content=docs/examples/alloy/config.alloy
    ```
 
-The chart wraps the upstream `grafana/alloy` chart under the key `alloy`, so the upstream values
-go under `alloy.`. The sample values run one Alloy pod, as a Deployment. They also turn off the
-chart's parts for Giant Swarm clusters, so the chart installs on any Kubernetes cluster:
-
-- `networkPolicy.flavor: kubernetes` renders a Kubernetes NetworkPolicy. The chart's default
-  renders a CiliumNetworkPolicy.
-- `kyvernoPolicyExceptions.enabled: false` skips the Kyverno PolicyException.
-- `alloy.serviceMonitor.enabled: false` skips the ServiceMonitor. `config.alloy` scrapes Alloy
-  itself.
-- `alloy.crds.create: false` skips the upstream chart's CRDs. `config.alloy` uses none, and the
-  cluster may already serve other versions of them.
+The chart wraps the upstream `grafana/alloy` chart under the key `alloy`. The sample values run
+one Alloy pod and turn off the chart's parts for Giant Swarm clusters, so the chart installs on
+any Kubernetes cluster. `values.yaml` explains each value.
 
 ## Verify
 
@@ -99,12 +89,6 @@ curl -sS -G "${AUTH[@]}" "$API/prometheus/api/v1/query" --data-urlencode 'query=
 curl -sS -G "${AUTH[@]}" "$API/loki/api/v1/query_range" --data-urlencode 'query={job="alloy"}'
 curl -sS -G "${AUTH[@]}" "$API/tempo/api/search" --data-urlencode 'tags=service.name=alloy'
 ```
-
-## Collect data from your workloads
-
-`config.alloy` has one output per backend: `prometheus.remote_write.platform`,
-`loki.write.platform` and `otelcol.exporter.otlp.platform`. Forward your own components to
-these outputs. They already carry the endpoints, the tenant and the credentials.
 
 ## Use a private certificate authority
 

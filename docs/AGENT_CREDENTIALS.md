@@ -131,7 +131,8 @@ The gateway accepts a new credential within a few seconds.
 ## Push with a credential
 
 An agent pushes with basic auth, using the `username` and `password` of the generated Secret, and
-names the tenant in `X-Scope-OrgID`. Read the Secret into the agent, for example with
+names the tenant in `X-Scope-OrgID`. Without the header, the HTTP paths answer `400` and Tempo
+rejects gRPC calls with `no org id`. Read the Secret into the agent, for example with
 `secretKeyRef`. The push endpoints are in the [backend table](#push-with-agentcredentials).
 
 OTLP/HTTP exporters that append `/v1/metrics`, `/v1/logs` or `/v1/traces` themselves take the
@@ -155,7 +156,6 @@ curl -sS -o /dev/null -w '%{http_code}\n' -u "$USERNAME:$PASSWORD" -H "X-Scope-O
 ```
 
 Clients that put credentials in a URL must percent-encode the `/` of the username, as `%2F`.
-Alloy and Prometheus take the username in a separate field and need nothing.
 
 ## Rotate and revoke
 
@@ -171,12 +171,6 @@ A backend with **no AgentCredentials** answers `500` on its push paths. The oper
 backend's htpasswd Secret only once its first credential exists, and leaves it empty after the
 last one is deleted, and Envoy Gateway fails closed on a missing or empty Secret. Create an
 AgentCredential for that backend.
-
-## Tenants
-
-A credential doesn't bind a tenant. The client chooses it with `X-Scope-OrgID`, as with a JWT.
-Without the header, the HTTP paths answer `400` and Tempo rejects gRPC calls with `no org id`, as
-on Giant Swarm installations.
 
 ## Limitations
 
