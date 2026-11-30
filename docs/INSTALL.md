@@ -353,7 +353,7 @@ The operator creates a Secret with the same name and namespace. It holds the `us
 kubectl get secret alloy-metrics -n my-team -o jsonpath='{.data.password}' | base64 -d; echo
 ```
 
-[AGENT_CREDENTIALS.md](./AGENT_CREDENTIALS.md#configure-an-agent) configures Alloy with it.
+[ALLOY.md](./ALLOY.md) configures Alloy with it.
 
 ## Uninstall
 

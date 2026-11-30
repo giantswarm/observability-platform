@@ -45,15 +45,16 @@ The `tracing` block samples every trace (`sampling_fraction = 1.0`). Lower it to
    The observability-operator writes the Secrets `alloy-metrics`, `alloy-logs` and
    `alloy-traces` next to them. Alloy reads the username and password of each one.
 
-2. Replace the placeholders under `alloy.alloy.extraEnv` in `docs/examples/alloy/values.yaml`:
+2. Replace the placeholders under `alloy.alloy.extraEnv` in `docs/examples/alloy/values.yaml`.
+   The endpoints are in [Push with a credential](./AGENT_CREDENTIALS.md#push-with-a-credential):
 
    | Variable | Placeholder | Value |
    | --- | --- | --- |
    | `CLUSTER` | `my-cluster` | A name for the cluster Alloy runs in |
    | `TENANT` | `<tenant>` | The tenant to write to, sent as `X-Scope-OrgID` |
-   | `METRICS_URL` | `https://mimir.example.com/api/v1/push` | Mimir's remote-write URL |
-   | `LOGS_URL` | `https://write.loki.example.com/loki/api/v1/push` | Loki's push URL |
-   | `TRACES_ENDPOINT` | `tempo.example.com:443` | Tempo's OTLP/gRPC host and port, without a scheme |
+   | `METRICS_URL` | `https://mimir.example.com/api/v1/push` | Mimir's Prometheus remote-write endpoint |
+   | `LOGS_URL` | `https://write.loki.example.com/loki/api/v1/push` | Loki's push API endpoint |
+   | `TRACES_ENDPOINT` | `tempo.example.com:443` | Tempo's OTLP/gRPC endpoint, without a scheme |
 
 3. Install the chart:
 
@@ -85,8 +86,8 @@ kubectl get pods -n alloy
 kubectl logs -n alloy deploy/alloy -c alloy | grep -E 'level=(warn|error)'
 ```
 
-A `401` in the logs means a credential is wrong or belongs to another backend. See
-[AGENT_CREDENTIALS.md](./AGENT_CREDENTIALS.md).
+A `401` in the logs means a credential is wrong or belongs to another backend. Test each
+credential with `curl`, as in [Push with a credential](./AGENT_CREDENTIALS.md#push-with-a-credential).
 
 Open Grafana's Explore view and run the queries of [What Alloy sends](#what-alloy-sends) against
 the Mimir, Loki and Tempo datasources. Or query through the
@@ -98,6 +99,12 @@ curl -sS -G "${AUTH[@]}" "$API/prometheus/api/v1/query" --data-urlencode 'query=
 curl -sS -G "${AUTH[@]}" "$API/loki/api/v1/query_range" --data-urlencode 'query={job="alloy"}'
 curl -sS -G "${AUTH[@]}" "$API/tempo/api/search" --data-urlencode 'tags=service.name=alloy'
 ```
+
+## Collect data from your workloads
+
+`config.alloy` has one output per backend: `prometheus.remote_write.platform`,
+`loki.write.platform` and `otelcol.exporter.otlp.platform`. Forward your own components to
+these outputs. They already carry the endpoints, the tenant and the credentials.
 
 ## Use a private certificate authority
 
@@ -140,3 +147,6 @@ the variables of `values.yaml` and the chart's `alloy-tmp` volume.
 helm uninstall alloy -n alloy
 kubectl delete -f docs/examples/alloy/agentcredentials.yaml
 ```
+
+Deleting the AgentCredentials revokes them. See
+[Rotate and revoke](./AGENT_CREDENTIALS.md#rotate-and-revoke).

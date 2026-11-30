@@ -9,15 +9,16 @@ These pushes don't go through the [Observability Platform API](./EXTERNAL_API.md
 also need to read use the API for that, with a JWT or its
 [read-only basic auth](./EXTERNAL_API.md#read-only-basic-auth).
 
-An AgentCredential can **only push, and only to its own backend**. It gets a `401` on the API, and
-on another backend's hostname while that backend has at least one AgentCredential. A backend with
-none answers `500` to every push: see [No credentials yet](#no-credentials-yet).
+An AgentCredential can **only push, and only to its own backend**. A backend with no
+AgentCredentials answers `500` to every push: see [No credentials yet](#no-credentials-yet).
 
-| Backend | `spec.backend` | Hostname | Push paths |
-| --- | --- | --- | --- |
-| Mimir | `metrics` | `mimir.<global.domain>` | `/api/v1/push`, `/otlp/v1/metrics` |
-| Loki | `logs` | `write.loki.<global.domain>` | `/loki/api/v1/push`, `/otlp/v1/logs` |
-| Tempo | `traces` | `tempo.<global.domain>` | OTLP/gRPC on port 443, OTLP/HTTP at `/tempo/v1/traces` |
+| Backend | `spec.backend` | Hostname |
+| --- | --- | --- |
+| Mimir | `metrics` | `mimir.<global.domain>` |
+| Loki | `logs` | `write.loki.<global.domain>` |
+| Tempo | `traces` | `tempo.<global.domain>` |
+
+[Push with a credential](#push-with-a-credential) lists the push endpoints of each backend.
 
 ## Turn it on
 
@@ -130,70 +131,29 @@ kubectl get secret alloy-metrics -n my-team -o jsonpath='{.data.password}' | bas
 
 The gateway accepts a new credential within a few seconds.
 
-## Configure an agent
+## Push with a credential
 
-Each Alloy component below reads the username and password from environment variables. Set
-them from the generated Secret, for example with `secretKeyRef`. The URLs are the ones the
-observability-operator gives agents on Giant Swarm installations.
+An agent pushes with basic auth, using the `username` and `password` of the generated Secret, and
+names the tenant in `X-Scope-OrgID`. Read the Secret into the agent, for example with
+`secretKeyRef`. These are the push endpoints, with `example.com` as `global.domain`:
 
-Metrics, through Prometheus remote-write:
+| Backend | Protocol | Endpoint |
+| --- | --- | --- |
+| Mimir | Prometheus remote-write | `https://mimir.example.com/api/v1/push` |
+| Mimir | OTLP/HTTP | `https://mimir.example.com/otlp/v1/metrics` |
+| Loki | Loki push API | `https://write.loki.example.com/loki/api/v1/push` |
+| Loki | OTLP/HTTP | `https://write.loki.example.com/otlp/v1/logs` |
+| Tempo | OTLP/gRPC | `tempo.example.com:443` |
+| Tempo | OTLP/HTTP | `https://tempo.example.com/tempo/v1/traces` |
 
-```alloy
-prometheus.remote_write "platform" {
-  endpoint {
-    url     = "https://mimir.example.com/api/v1/push"
-    headers = { "X-Scope-OrgID" = "<tenant>" }
-    basic_auth {
-      username = sys.env("METRICS_USERNAME")
-      password = sys.env("METRICS_PASSWORD")
-    }
-  }
-}
-```
+OTLP/HTTP exporters that append `/v1/metrics`, `/v1/logs` or `/v1/traces` themselves take the
+endpoint without that suffix, for example `https://tempo.example.com/tempo`.
 
-Logs, through the Loki push API:
-
-```alloy
-loki.write "platform" {
-  endpoint {
-    url     = "https://write.loki.example.com/loki/api/v1/push"
-    headers = { "X-Scope-OrgID" = "<tenant>" }
-    basic_auth {
-      username = sys.env("LOGS_USERNAME")
-      password = sys.env("LOGS_PASSWORD")
-    }
-  }
-}
-```
-
-Traces, through OTLP over gRPC:
-
-```alloy
-otelcol.auth.basic "traces" {
-  username = sys.env("TRACES_USERNAME")
-  password = sys.env("TRACES_PASSWORD")
-}
-
-otelcol.exporter.otlp "platform" {
-  client {
-    endpoint = "tempo.example.com:443"
-    headers  = { "X-Scope-OrgID" = "<tenant>" }
-    auth     = otelcol.auth.basic.traces.handler
-  }
-}
-```
-
-[ALLOY.md](./ALLOY.md) deploys Alloy with these three outputs and sends Alloy's own data.
-
-Over OTLP/HTTP, use `otelcol.exporter.otlphttp` with that backend's credential and one of these
-endpoints. The exporter appends `/v1/metrics`, `/v1/logs` or `/v1/traces`:
-
-- metrics: `https://mimir.example.com/otlp`
-- logs: `https://write.loki.example.com/otlp`
-- traces: `https://tempo.example.com/tempo`
+[ALLOY.md](./ALLOY.md) deploys Alloy with these credentials and sends Alloy's own metrics, logs
+and traces.
 
 Try a credential with `curl`. A `401` means the credential is wrong or belongs to another
-backend:
+backend. The API answers `401` to every AgentCredential:
 
 ```bash
 curl -sS -o /dev/null -w '%{http_code}\n' -u "$USERNAME:$PASSWORD" -H "X-Scope-OrgID: <tenant>" \
