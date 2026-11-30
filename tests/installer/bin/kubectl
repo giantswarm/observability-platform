@@ -1,0 +1,11 @@
+#!/bin/sh
+# Stub kubectl for tests/installer/run.sh. It logs each call to $INSTALLER_TEST_LOG.
+# The cluster serves no CRD and no Secret, so install.sh takes every create branch.
+echo "kubectl $*" >>"${INSTALLER_TEST_LOG:?}"
+case " $* " in
+  *" config current-context "*) echo stub ;;
+  *" get crd "* | *" get secret "*) exit 1 ;;
+  # Drain the manifest piped in, so the writer gets no SIGPIPE.
+  *" -f - "*) cat >/dev/null ;;
+esac
+exit 0

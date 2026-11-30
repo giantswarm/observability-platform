@@ -169,6 +169,7 @@ esac
 # --force-conflicts: with ATS_CHART_PATH set, the cluster can already serve Gateway API and
 # Prometheus Operator CRDs from another field manager. The CRDs of the Envoy Gateway chart
 # and of this chart take over their fields.
+# ${ARR[@]+"${ARR[@]}"}: an empty array expands to nothing under bash 3.2's set -u, the bash of macOS.
 FORCE=()
 if [ "$ATS" = true ]; then
   FORCE=(--force-conflicts)
@@ -177,7 +178,7 @@ fi
 if enabled INSTALL_ENVOY_GATEWAY; then
   log "Installing Envoy Gateway $ENVOY_GATEWAY_VERSION"
   "${HELM[@]}" upgrade --install eg oci://docker.io/envoyproxy/gateway-helm \
-    --version "$ENVOY_GATEWAY_VERSION" "${FORCE[@]}" \
+    --version "$ENVOY_GATEWAY_VERSION" ${FORCE[@]+"${FORCE[@]}"} \
     --namespace envoy-gateway-system --create-namespace --wait --timeout 10m
 fi
 
@@ -192,7 +193,7 @@ if enabled INSTALL_CERT_MANAGER; then
   fi
   "${HELM[@]}" upgrade --install cert-manager oci://quay.io/jetstack/charts/cert-manager \
     --version "$CERT_MANAGER_VERSION" --namespace cert-manager --create-namespace \
-    --set crds.enabled=true "${CERT_MANAGER_ARGS[@]}" --wait --timeout 10m
+    --set crds.enabled=true ${CERT_MANAGER_ARGS[@]+"${CERT_MANAGER_ARGS[@]}"} --wait --timeout 10m
 fi
 
 # The signer generates the JWT signing key and the Gateway certificate. See jwks.yaml.
@@ -305,9 +306,9 @@ case "$CHART" in
   oci://*) CHART_ARGS=(${PLATFORM_CHART_VERSION:+--version "$PLATFORM_CHART_VERSION"}) ;;
   *) [ ! -d "$CHART" ] || "${HELM[@]}" dependency update "$CHART" ;;
 esac
-"${HELM[@]}" upgrade --install observability-platform "$CHART" "${CHART_ARGS[@]}" \
-  --namespace "$NAMESPACE" --create-namespace "${FORCE[@]}" \
-  "${VALUES[@]}" "${OVERRIDES[@]}"
+"${HELM[@]}" upgrade --install observability-platform "$CHART" ${CHART_ARGS[@]+"${CHART_ARGS[@]}"} \
+  --namespace "$NAMESPACE" --create-namespace ${FORCE[@]+"${FORCE[@]}"} \
+  ${VALUES[@]+"${VALUES[@]}"} ${OVERRIDES[@]+"${OVERRIDES[@]}"}
 
 # With ATS_CHART_PATH set: the kind cluster maps the Envoy Gateway `https` NodePort to
 # 127.0.0.1:8443.

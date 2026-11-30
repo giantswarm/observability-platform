@@ -24,6 +24,7 @@ lists the requirements in detail: sizing, cluster add-ons, network access and pr
 | A conformant cluster with a default StorageClass | `kubectl get storageclass` shows one `(default)` | [Prepare your environment](https://docs.giantswarm.io/overview/observability/standalone/prepare-your-environment/), [EKS_CLUSTER.md](./EKS_CLUSTER.md) |
 | metrics-server | `kubectl top nodes` prints usage | [Prepare your environment](https://docs.giantswarm.io/overview/observability/standalone/prepare-your-environment/) |
 | `kubectl` and `helm`, with cluster-admin | `kubectl auth can-i '*' '*' --all-namespaces` prints `yes` | |
+| bash on Linux and macOS, PowerShell 5.1 or later on Windows | `bash --version` or `$PSVersionTable.PSVersion` prints the version | |
 | The installer, extracted | Run every command from this folder | [Get the installer](#get-the-installer). It holds the install script, its configuration, the values of every release and these docs |
 | Five private buckets, in S3, an S3-compatible store or Azure Blob Storage | Your store lists them | [OBJECT_STORAGE.md](./OBJECT_STORAGE.md#buckets) |
 | Credentials with read and write access to the buckets | | [OBJECT_STORAGE.md](./OBJECT_STORAGE.md#credentials) |
@@ -64,6 +65,13 @@ replaces:
 ```bash
 mkdir -p "$HOME/observability-platform"
 cp values/observability-platform.yaml setup/config/config.env "$HOME/observability-platform/"
+```
+
+On Windows, in PowerShell:
+
+```powershell
+New-Item -ItemType Directory -Force "$HOME\observability-platform"
+Copy-Item values\observability-platform.yaml, setup\config\config.env "$HOME\observability-platform\"
 ```
 
 Edit your copy, `$HOME/observability-platform/observability-platform.yaml`. Its defaults use
@@ -229,6 +237,8 @@ kubectl create secret generic observability-platform-object-storage --namespace 
   --from-literal=AWS_SECRET_ACCESS_KEY="<secret-access-key>"
 ```
 
+In PowerShell, a backtick (`` ` ``) continues a line.
+
 ## Step 3 — Configure and install
 
 Your copy of `config.env` configures the install script. Set:
@@ -274,6 +284,16 @@ Run the install script with your copy of `config.env`:
 ```bash
 LOCAL_CONFIG="$HOME/observability-platform/config.env" setup/scripts/install.sh
 ```
+
+On Windows, in PowerShell:
+
+```powershell
+$env:LOCAL_CONFIG = "$HOME\observability-platform\config.env"
+powershell -ExecutionPolicy Bypass -File setup\scripts\install.ps1
+```
+
+`PLATFORM_VALUES` splits on spaces: on Windows, keep the values files in a path without spaces.
+On Windows, `$env:NAME = ''` removes the variable `NAME`: set an empty value in the config file.
 
 The script installs, in this order:
 
