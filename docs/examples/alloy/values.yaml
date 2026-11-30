@@ -1,0 +1,64 @@
+# Values for the grafana/alloy Helm chart. See docs/ALLOY.md.
+#
+# Replace the placeholders under `alloy.extraEnv`:
+#   CLUSTER          a name for the cluster Alloy runs in
+#   TENANT           the tenant to write to
+#   METRICS_URL      Mimir's remote-write URL
+#   LOGS_URL         Loki's push URL
+#   TRACES_ENDPOINT  Tempo's OTLP/gRPC host and port
+#
+# The credentials come from the Secrets of agentcredentials.yaml.
+# The config uses no CRDs. The platform's cluster may already serve other versions of them.
+crds:
+  create: false
+
+controller:
+  # One Alloy instance is enough to monitor itself.
+  type: deployment
+  replicas: 1
+
+alloy:
+  configMap:
+    # Set with `--set-file alloy.configMap.content=config.alloy`.
+    content: ""
+  extraEnv:
+    - name: CLUSTER
+      value: my-cluster
+    - name: TENANT
+      value: <tenant>
+    - name: METRICS_URL
+      value: https://mimir.example.com/api/v1/push
+    - name: LOGS_URL
+      value: https://write.loki.example.com/loki/api/v1/push
+    - name: TRACES_ENDPOINT
+      value: tempo.example.com:443
+    - name: METRICS_USERNAME
+      valueFrom:
+        secretKeyRef:
+          name: alloy-metrics
+          key: username
+    - name: METRICS_PASSWORD
+      valueFrom:
+        secretKeyRef:
+          name: alloy-metrics
+          key: password
+    - name: LOGS_USERNAME
+      valueFrom:
+        secretKeyRef:
+          name: alloy-logs
+          key: username
+    - name: LOGS_PASSWORD
+      valueFrom:
+        secretKeyRef:
+          name: alloy-logs
+          key: password
+    - name: TRACES_USERNAME
+      valueFrom:
+        secretKeyRef:
+          name: alloy-traces
+          key: username
+    - name: TRACES_PASSWORD
+      valueFrom:
+        secretKeyRef:
+          name: alloy-traces
+          key: password

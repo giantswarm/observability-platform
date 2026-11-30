@@ -183,6 +183,8 @@ otelcol.exporter.otlp "platform" {
 }
 ```
 
+[ALLOY.md](./ALLOY.md) deploys Alloy with these three outputs and sends Alloy's own data.
+
 Over OTLP/HTTP, use `otelcol.exporter.otlphttp` with that backend's credential and one of these
 endpoints. The exporter appends `/v1/metrics`, `/v1/logs` or `/v1/traces`:
 

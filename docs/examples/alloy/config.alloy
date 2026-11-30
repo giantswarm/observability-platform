@@ -1,0 +1,96 @@
+// Alloy sends its own metrics, logs and traces to the Observability Platform.
+// See docs/ALLOY.md.
+//
+// The endpoints, the tenant and the credentials come from environment variables.
+// values.yaml sets them.
+
+// ---------------------------------------------------------------------------
+// Metrics: Alloy scrapes its own /metrics endpoint and pushes to Mimir.
+// ---------------------------------------------------------------------------
+
+prometheus.exporter.self "alloy" { }
+
+prometheus.scrape "alloy" {
+	targets         = prometheus.exporter.self.alloy.targets
+	scrape_interval = "15s"
+	forward_to      = [prometheus.remote_write.platform.receiver]
+}
+
+prometheus.remote_write "platform" {
+	endpoint {
+		url     = sys.env("METRICS_URL")
+		headers = {"X-Scope-OrgID" = sys.env("TENANT")}
+
+		basic_auth {
+			username = sys.env("METRICS_USERNAME")
+			password = sys.env("METRICS_PASSWORD")
+		}
+	}
+
+	external_labels = {"cluster" = sys.env("CLUSTER")}
+}
+
+// ---------------------------------------------------------------------------
+// Logs: Alloy writes its own logs to Loki.
+// ---------------------------------------------------------------------------
+
+logging {
+	level    = "info"
+	format   = "logfmt"
+	write_to = [loki.process.alloy.receiver]
+}
+
+// Loki needs at least one stream label. Alloy's own log lines carry none.
+loki.process "alloy" {
+	stage.static_labels {
+		values = {
+			"job"      = "alloy",
+			"instance" = constants.hostname,
+		}
+	}
+
+	forward_to = [loki.write.platform.receiver]
+}
+
+loki.write "platform" {
+	endpoint {
+		url       = sys.env("LOGS_URL")
+		tenant_id = sys.env("TENANT")
+
+		basic_auth {
+			username = sys.env("LOGS_USERNAME")
+			password = sys.env("LOGS_PASSWORD")
+		}
+	}
+
+	external_labels = {"cluster" = sys.env("CLUSTER")}
+}
+
+// ---------------------------------------------------------------------------
+// Traces: Alloy traces its own component evaluations and sends them to Tempo
+// over OTLP/gRPC.
+// ---------------------------------------------------------------------------
+
+tracing {
+	sampling_fraction = 1.0
+	write_to          = [otelcol.processor.batch.alloy.input]
+}
+
+otelcol.processor.batch "alloy" {
+	output {
+		traces = [otelcol.exporter.otlp.platform.input]
+	}
+}
+
+otelcol.auth.basic "traces" {
+	username = sys.env("TRACES_USERNAME")
+	password = sys.env("TRACES_PASSWORD")
+}
+
+otelcol.exporter.otlp "platform" {
+	client {
+		endpoint = sys.env("TRACES_ENDPOINT")
+		headers  = {"X-Scope-OrgID" = sys.env("TENANT")}
+		auth     = otelcol.auth.basic.traces.handler
+	}
+}
