@@ -1,21 +1,22 @@
 # Restore Grafana from a backup
 
 This guide restores Grafana's PostgreSQL database from its backups (see
-[GRAFANA_DATABASE.md](./GRAFANA_DATABASE.md#backups)): a dashboard, a folder or alert rules
-deleted by mistake, or a lost cluster.
+[GRAFANA_DATABASE.md](./GRAFANA_DATABASE.md#backups)).
 
 The restore replaces the `grafana-postgresql` cluster with a new one, recovered from the latest
 base backup before a point in time, plus the archived WAL up to that point:
 
 - **What's lost:** every change made after that point. Grafana is down while the new cluster
-  recovers, a few minutes for a small database.
-- **What comes back:** everything as it was at that point, including users, API keys and
+- **What's lost:** every change made after that point.
+- **Impact while recovering**: Grafana is down while the new cluster
+recovers, a few minutes for a small database.
+- **What comes back:** everything as it was at that point including: dashboards, dashboard folder's and permissions, alert rules, datasources, users and their preferences, API keys and
   service-account tokens that were deleted or revoked since. Review them at the end (see
   [Review credentials](#7-review-credentials)).
 
 ## Before you start
 
-- **Backups work.** At least one `Backup` completed before the point you restore to:
+- **Backups exsits.** At least one `Backup` completed before the point you restore to:
 
   ```bash
   kubectl get backup.postgresql.cnpg.io -n monitoring --sort-by=.metadata.creationTimestamp
@@ -127,6 +128,11 @@ your platform values, and run the install script again:
 
 ```bash
 LOCAL_CONFIG="$HOME/observability-platform/config.env" setup/scripts/install.sh
+```
+
+```
+helm upgrade observability-platform helm/observability-platform --namespace monitoring \
+  --values values.yaml
 ```
 
 The cluster keeps running. Left on, recovery would restore to the same point in time again the

@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Install from Windows with the PowerShell script `setup/scripts/install.ps1`.
-- Add `docs/GRAFANA_RESTORE.md`: restore Grafana's database from its backups, to a point in time.
+- Restore Grafana's database to a point in time from its backups.
 
 ### Fixed
 
