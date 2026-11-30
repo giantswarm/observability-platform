@@ -6,17 +6,17 @@ This guide restores Grafana's PostgreSQL database from its backups (see
 The restore replaces the `grafana-postgresql` cluster with a new one, recovered from the latest
 base backup before a point in time, plus the archived WAL up to that point:
 
-- **What's lost:** every change made after that point. Grafana is down while the new cluster
 - **What's lost:** every change made after that point.
-- **Impact while recovering**: Grafana is down while the new cluster
-recovers, a few minutes for a small database.
-- **What comes back:** everything as it was at that point including: dashboards, dashboard folder's and permissions, alert rules, datasources, users and their preferences, API keys and
-  service-account tokens that were deleted or revoked since. Review them at the end (see
+- **Impact while recovering:** Grafana is down while the new cluster recovers, a few minutes for
+  a small database.
+- **What comes back:** everything as it was at that point: dashboards, dashboard folders and
+  their permissions, alert rules, datasources, users and their preferences. That includes API
+  keys and service-account tokens deleted or revoked since. Review them at the end (see
   [Review credentials](#7-review-credentials)).
 
 ## Before you start
 
-- **Backups exsits.** At least one `Backup` completed before the point you restore to:
+- **Backups exist.** At least one `Backup` completed before the point you restore to:
 
   ```bash
   kubectl get backup.postgresql.cnpg.io -n monitoring --sort-by=.metadata.creationTimestamp
@@ -52,7 +52,7 @@ set the new backup path. It stays after the restore:
 grafana:
   postgresqlCluster:
     backup:
-      destinationPath: s3://grafana-postgresql/restore-2026-11-24/
+      destinationPath: s3://<bucket>/restore-2026-11-24/
 ```
 
 Write the recovery values in a file of their own, next to it, for example
@@ -64,12 +64,20 @@ grafana:
     recovery:
       enabled: true
       # The current backup path.
-      destinationPath: s3://grafana-postgresql/
+      destinationPath: s3://<bucket>/
       # The point to restore to. Leave it out to restore the latest state.
       recoveryBackupTime: "2026-11-24T10:48:46Z"
 ```
 
-Add the file to `PLATFORM_VALUES` in your copy of `config.env`, after your platform values:
+Add the file to `PLATFORM_VALUES` in your copy of `config.env`, after your platform values.
+
+Before:
+
+```bash
+PLATFORM_VALUES="$HOME/observability-platform/observability-platform.yaml"
+```
+
+After, until step 6:
 
 ```bash
 PLATFORM_VALUES="$HOME/observability-platform/observability-platform.yaml $HOME/observability-platform/grafana-restore.yaml"
@@ -95,12 +103,25 @@ Run the install script with your copy of `config.env`, as in
 LOCAL_CONFIG="$HOME/observability-platform/config.env" setup/scripts/install.sh
 ```
 
-On Windows, run `setup\scripts\install.ps1` the same way.
+On Windows, in PowerShell:
 
-The upgrade recreates the cluster, and CNPG recovers it from the backups. If you manage the
-release yourself, with Helm or GitOps, upgrade it with both values files instead. Apply them only
-after step 3, or reconcile the release again after it: an upgrade that runs while the old
-cluster exists changes nothing.
+```powershell
+$env:LOCAL_CONFIG = "$HOME\observability-platform\config.env"
+setup\scripts\install.ps1
+```
+
+The upgrade recreates the cluster, and CNPG recovers it from the backups.
+
+If you manage the release yourself, upgrade it with both values files instead:
+
+- **With Helm:** run `helm upgrade` with your platform values and `grafana-restore.yaml`, after
+  step 3.
+- **With GitOps (Flux):** the order is reversed. Commit the restore values first, and let Flux
+  upgrade the release while the old cluster still runs: that changes nothing yet. Then delete the
+  cluster (step 3). With drift detection on, Flux recreates it, now with the recovery values.
+  With drift detection off, a plain reconcile does nothing, so force an upgrade:
+  `flux reconcile helmrelease <name> -n <namespace> --force`. Deleting the cluster before the
+  recovery values reach the release gives an empty database when drift detection is on.
 
 Wait for the new cluster:
 
@@ -126,21 +147,36 @@ Check what you restored, for example the dashboard you deleted. Grafana's `/api/
 Remove `grafana-restore.yaml` from `PLATFORM_VALUES`, keep the new `backup.destinationPath` in
 your platform values, and run the install script again:
 
+Before, from step 2:
+
+```bash
+PLATFORM_VALUES="$HOME/observability-platform/observability-platform.yaml $HOME/observability-platform/grafana-restore.yaml"
+```
+
+After:
+
+```bash
+PLATFORM_VALUES="$HOME/observability-platform/observability-platform.yaml"
+```
+
+Run the install script again. This upgrade is the step that turns recovery off: don't skip it.
+
 ```bash
 LOCAL_CONFIG="$HOME/observability-platform/config.env" setup/scripts/install.sh
 ```
 
-```
-helm upgrade observability-platform helm/observability-platform --namespace monitoring \
-  --values values.yaml
-```
+If you manage the release yourself, upgrade it with your platform values only.
 
 The cluster keeps running. Left on, recovery would restore to the same point in time again the
 next time the cluster is recreated.
 
 Check that backups work on the new path (see
-[Check that backups work](./GRAFANA_DATABASE.md#check-that-backups-work)). The old path keeps
-the backups from before the restore until their retention ends.
+[Check that backups work](./GRAFANA_DATABASE.md#check-that-backups-work)).
+
+The old path keeps the backups from before the restore **until you delete them**: retention
+applies only to the path the backup `ObjectStore` writes to, the new one. Delete the old path's
+contents once a base backup on the new path has completed, or let a lifecycle rule on the bucket
+expire them.
 
 ## 7. Review credentials
 
