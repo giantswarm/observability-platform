@@ -17,7 +17,7 @@ The Observability Platform takes proven open-source projects, [Mimir](https://gi
 It is built from the components behind the [observability platform](https://docs.giantswarm.io/overview/observability/) that [Giant Swarm](https://www.giantswarm.io) runs for its customers. This chart installs them on any conformant cluster, such as kind or EKS, without a Giant Swarm management cluster.
 
 > [!NOTE]
-> The chart is in active development and has no tagged release yet. You install it from this repository, and its values may still change.
+> The platform is in active development. Its values may still change.
 
 ```mermaid
 flowchart LR
@@ -74,8 +74,7 @@ Related projects, not part of the chart:
 
 ## Getting started
 
-- **On your laptop:** `make local-up` runs the whole platform on kind. See [Local development](docs/LOCAL_DEV.md).
-- **On a cluster:** follow the [Installation guide](docs/INSTALL.md).
+Follow the [Installation guide](docs/INSTALL.md).
 
 ## Documentation
 
@@ -92,11 +91,10 @@ Related projects, not part of the chart:
 | [Agent credentials](docs/AGENT_CREDENTIALS.md) | Credentials for agents that push metrics, logs and traces |
 | [Alerting](docs/ALERTING.md) | The default Alertmanager config and how to provide your own |
 | [Verify signatures](docs/VERIFY_SIGNATURES.md) | Checking the cosign signatures of the dependency charts and the images |
-| [Local development](docs/LOCAL_DEV.md) | The kind setup, test data, smoke tests and chart unit tests |
 
 ## Contributing
 
-Each component is developed in its own repository, linked above. This repository holds the chart that turns them into one platform, in [`helm/observability-platform`](helm/observability-platform). [Local development](docs/LOCAL_DEV.md) covers the kind setup and the tests.
+Each component is developed in its own repository, linked above. This repository holds the chart that turns them into one platform.
 
 Issues and pull requests are welcome. Please sign off your commits under the [DCO](DCO).
 

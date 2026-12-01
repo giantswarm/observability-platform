@@ -1,0 +1,4 @@
+#!/bin/sh
+# Stub helm for tests/installer/run.sh. It logs each call to $INSTALLER_TEST_LOG.
+echo "helm $*" >>"${INSTALLER_TEST_LOG:?}"
+exit 0

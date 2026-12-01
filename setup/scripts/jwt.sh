@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Local JWT issuer for the external API. The `signer` container in jwks.yaml runs it,
-# and `make local-token` runs it there through `kubectl exec`.
+# Local JWT issuer for the external API. The `signer` container in setup/config/jwks.yaml runs it.
+# Print a token with:
+#   kubectl exec -n jwt-issuer deploy/jwks -c signer -- /scripts/jwt.sh token
 # Do not use this anywhere real.
 #
 #   jwt.sh jwks    writes the signing key and its JWKS, once

@@ -12,7 +12,7 @@ One value, `global.objectStorage.backend`, picks the backend for Mimir, Loki and
 together. It has no default.
 
 For development you need none of this. `localObjectStorage.enabled` runs a store in the
-cluster: Garage for `s3`, Azurite for `azure`. See [LOCAL_DEV.md](./LOCAL_DEV.md).
+cluster: Garage for `s3`, Azurite for `azure`.
 
 ## Shared model
 
@@ -86,7 +86,6 @@ namespace. It renders while Mimir, Loki or Tempo is enabled. Every key is always
 | `OBS_S3_INSECURE` | `false` | `s3.insecure`, `true` or `false` |
 
 Under `localObjectStorage.enabled` the chart computes the Azurite or Garage values instead.
-See [LOCAL_DEV.md](./LOCAL_DEV.md).
 
 How the values reach the components:
 
@@ -322,7 +321,7 @@ webhook then injects the role into the pods.
 | Mimir | `mimir.mimir.serviceAccount.annotations` | `mimir` | Shared by all Mimir components. Required. |
 | Mimir | `mimir.mimir.alertmanager.serviceAccount.create` and `.annotations` | `mimir-alertmanager` | Optional. Without `create: true`, the Alertmanager uses `mimir`. |
 | Mimir | `mimir.mimir.ruler.serviceAccount.create` and `.annotations` | `mimir-ruler` | Optional. Without `create: true`, the ruler uses `mimir`. |
-| Loki | `loki.loki.serviceAccount.annotations` | `loki` | Used by `loki-read`, `loki-write` and `loki-backend`. Required. |
+| Loki | `loki.loki.serviceAccount.annotations` | `loki` | Shared by all Loki components except the gateway, the canary and the caches. Required. |
 | Tempo | `tempo.tempo.serviceAccount.annotations` | `tempo` | Shared by all Tempo components. Required. |
 
 These ServiceAccounts need no annotation. Their pods do not touch the bucket:
@@ -658,14 +657,15 @@ The `buckets` values above are the defaults. With the container names from this 
 only `backend` and `accountName` are required.
 
 `accountName` has one alternative: `global.objectStorage.azure.connectionString` takes a
-full connection string — see [LOCAL_DEV.md](./LOCAL_DEV.md). Tempo does not support it.
+full connection string. Tempo does not support it.
 With `tempo.enabled`, set `accountName` and the secret from Step 4. The render fails on
 `connectionString` with Tempo enabled outside `localObjectStorage`.
 
 Install into the namespace holding the secret from Step 4:
 
 ```bash
-helm install observability-platform helm/observability-platform \
+helm install observability-platform oci://gsociprivate.azurecr.io/charts/giantswarm/observability-platform \
+  --version <version> \
   --namespace monitoring --values values.yaml
 ```
 
@@ -725,7 +725,8 @@ endpoint serves plain HTTP.
 Install into the namespace holding the credentials Secret:
 
 ```bash
-helm install observability-platform helm/observability-platform \
+helm install observability-platform oci://gsociprivate.azurecr.io/charts/giantswarm/observability-platform \
+  --version <version> \
   --namespace monitoring --values values.yaml
 ```
 
@@ -838,7 +839,8 @@ tempo:
 Check the rendered configs:
 
 ```bash
-helm template observability-platform helm/observability-platform \
+helm template observability-platform oci://gsociprivate.azurecr.io/charts/giantswarm/observability-platform \
+  --version <version> \
   --namespace monitoring --values values.yaml --values overrides.yaml \
   --show-only charts/mimir/charts/mimir/templates/mimir-config.yaml \
   --show-only charts/loki/charts/loki/templates/config.yaml \

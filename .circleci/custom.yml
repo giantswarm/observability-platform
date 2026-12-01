@@ -1,11 +1,44 @@
 # Repo-owned CircleCI config. The setup workflow in .circleci/config.yml
 # deep-merges this file into the generated workflows.yml at pipeline runtime.
 
+# The installer must run on a user's Linux, macOS and Windows workstation. These jobs
+# run setup/scripts/install.sh and install.ps1 against the stub kubectl and helm in
+# tests/installer/bin, so the whole script runs without a cluster. execute-chart-tests
+# runs the real install on kind.
+jobs:
+  installer-linux:
+    docker:
+      - image: cimg/base:current
+    resource_class: small
+    steps:
+      - checkout
+      - run: tests/installer/run.sh
+  installer-macos:
+    macos:
+      # CircleCI retires old Xcode images. A retired pin needs a bump.
+      xcode: "27.3.0"
+    resource_class: m4pro.medium
+    steps:
+      - checkout
+      - run:
+          # Apple's /bin/bash, 3.2, the one a user's Mac runs install.sh with.
+          environment:
+            INSTALLER_BASH: /bin/bash
+          command: tests/installer/run.sh
+  installer-windows:
+    machine:
+      image: windows-server-2022-gui:current
+    resource_class: windows.medium
+    shell: powershell.exe -ExecutionPolicy Bypass
+    steps:
+      - checkout
+      - run: ./tests/installer/run.ps1
+
 workflows:
   build:
     jobs:
       # End-to-end test on kind with app-test-suite: the pre-hook installs the
-      # platform with hack/local/install.sh, then tests/ats checks workloads
+      # platform with setup/scripts/install.sh, then tests/ats checks workloads
       # ready, Grafana up, one write/read round trip per signal through the
       # external API.
       - architect/run-tests-with-ats:
@@ -20,6 +53,21 @@ workflows:
           resource_class: xlarge
           requires:
             - build-chart
+          filters:
+            branches:
+              ignore:
+                - main
+      - installer-linux:
+          filters:
+            branches:
+              ignore:
+                - main
+      - installer-macos:
+          filters:
+            branches:
+              ignore:
+                - main
+      - installer-windows:
           filters:
             branches:
               ignore:
