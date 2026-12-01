@@ -77,7 +77,8 @@ values, which read the current path:
 +      recoveryBackupTime: "2026-11-24T10:48:46Z"
 ```
 
-Don't run the install script yet: CNPG recovers only when it creates the cluster.
+Don't run the install script yet: CNPG recovers only when it creates the cluster. With Flux,
+read [step 4](#4-run-the-install-script) first: the values go in before you delete the cluster.
 
 ## 3. Delete the cluster
 
@@ -155,6 +156,13 @@ Run the install script again. This upgrade is the step that turns recovery off: 
 
 ```bash
 LOCAL_CONFIG="$HOME/observability-platform/config.env" setup/scripts/install.sh
+```
+
+On Windows, in PowerShell:
+
+```powershell
+$env:LOCAL_CONFIG = "$HOME\observability-platform\config.env"
+setup\scripts\install.ps1
 ```
 
 If you manage the release yourself, upgrade it with the edited values.
