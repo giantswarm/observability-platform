@@ -45,42 +45,36 @@ the old one.
 
 ## 2. Write the restore values
 
-In your platform values file (see [INSTALL.md](./INSTALL.md#step-1--write-the-platform-values)),
-set the new backup path. It stays after the restore:
+Edit your platform values file (see [INSTALL.md](./INSTALL.md#step-1--write-the-platform-values)).
+The Grafana values go through three states: before the restore, during it (this step), and after
+it (step 6).
+
+**Before:** backups on, written to the default path `s3://<bucket>/`. If an earlier restore set
+`backup.destinationPath`, that path is the current one.
 
 ```yaml
 grafana:
   postgresqlCluster:
     backup:
-      destinationPath: s3://<bucket>/restore-2026-11-24/
-```
-
-Write the recovery values in a file of their own, next to it, for example
-`$HOME/observability-platform/grafana-restore.yaml`. You remove it after the restore:
-
-```yaml
-grafana:
-  postgresqlCluster:
-    recovery:
       enabled: true
-      # The current backup path.
-      destinationPath: s3://<bucket>/
-      # The point to restore to. Leave it out to restore the latest state.
-      recoveryBackupTime: "2026-11-24T10:48:46Z"
 ```
 
-Add the file to `PLATFORM_VALUES` in your copy of `config.env`, after your platform values.
+**During the restore:** add the new backup path, which stays after the restore, and the recovery
+values, which read the current path:
 
-Before:
-
-```bash
-PLATFORM_VALUES="$HOME/observability-platform/observability-platform.yaml"
-```
-
-After, until step 6:
-
-```bash
-PLATFORM_VALUES="$HOME/observability-platform/observability-platform.yaml $HOME/observability-platform/grafana-restore.yaml"
+```diff
+ grafana:
+   postgresqlCluster:
+     backup:
+       enabled: true
++      # The new path. Keep it after the restore.
++      destinationPath: s3://<bucket>/restore-2026-11-24/
++    recovery:
++      enabled: true
++      # The current backup path.
++      destinationPath: s3://<bucket>/
++      # The point to restore to. Leave it out to restore the latest state.
++      recoveryBackupTime: "2026-11-24T10:48:46Z"
 ```
 
 Don't run the install script yet: CNPG recovers only when it creates the cluster.
@@ -112,10 +106,9 @@ setup\scripts\install.ps1
 
 The upgrade recreates the cluster, and CNPG recovers it from the backups.
 
-If you manage the release yourself, upgrade it with both values files instead:
+If you manage the release yourself, upgrade it with your platform values instead:
 
-- **With Helm:** run `helm upgrade` with your platform values and `grafana-restore.yaml`, after
-  step 3.
+- **With Helm:** run `helm upgrade` with your platform values, after step 3.
 - **With GitOps (Flux):** the order is reversed. Commit the restore values first, and let Flux
   upgrade the release while the old cluster still runs: that changes nothing yet. Then delete the
   cluster (step 3). With drift detection on, Flux recreates it, now with the recovery values.
@@ -144,19 +137,18 @@ Check what you restored, for example the dashboard you deleted. Grafana's `/api/
 
 ## 6. Turn recovery off
 
-Remove `grafana-restore.yaml` from `PLATFORM_VALUES`, keep the new `backup.destinationPath` in
-your platform values, and run the install script again:
+**After the restore:** remove the recovery values, and keep the new backup path:
 
-Before, from step 2:
-
-```bash
-PLATFORM_VALUES="$HOME/observability-platform/observability-platform.yaml $HOME/observability-platform/grafana-restore.yaml"
-```
-
-After:
-
-```bash
-PLATFORM_VALUES="$HOME/observability-platform/observability-platform.yaml"
+```diff
+ grafana:
+   postgresqlCluster:
+     backup:
+       enabled: true
+       destinationPath: s3://<bucket>/restore-2026-11-24/
+-    recovery:
+-      enabled: true
+-      destinationPath: s3://<bucket>/
+-      recoveryBackupTime: "2026-11-24T10:48:46Z"
 ```
 
 Run the install script again. This upgrade is the step that turns recovery off: don't skip it.
@@ -165,7 +157,7 @@ Run the install script again. This upgrade is the step that turns recovery off: 
 LOCAL_CONFIG="$HOME/observability-platform/config.env" setup/scripts/install.sh
 ```
 
-If you manage the release yourself, upgrade it with your platform values only.
+If you manage the release yourself, upgrade it with the edited values.
 
 The cluster keeps running. Left on, recovery would restore to the same point in time again the
 next time the cluster is recreated.
