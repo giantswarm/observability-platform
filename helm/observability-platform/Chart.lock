@@ -1,7 +1,7 @@
 dependencies:
 - name: dashboards
-  repository: https://giantswarm.github.io/control-plane-catalog/
-  version: 4.36.0
+  repository: https://giantswarm.github.io/control-plane-test-catalog/
+  version: 4.36.1-rb6a8337ct20261203162147hfd21b1b
 - name: grafana
   repository: https://giantswarm.github.io/giantswarm-catalog/
   version: 2.44.0
@@ -17,5 +17,5 @@ dependencies:
 - name: tempo
   repository: https://giantswarm.github.io/control-plane-catalog/
   version: 0.18.0
-digest: sha256:1d0eacde20a46b988dc71b687a0c92b2e0ca75731ce4b3c4f3d4874530e6b300
-generated: "2026-12-03T17:19:54.612218757+01:00"
+digest: sha256:9ee902284f490eb8b0f0f9e691fe6e4d979ab83d3ce74af1f98f626ed375c382
+generated: "2026-12-03T18:07:13.139976744+01:00"

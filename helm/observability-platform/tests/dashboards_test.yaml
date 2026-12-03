@@ -23,6 +23,17 @@ tests:
           path: items[0].metadata.namespace
           value: monitoring
 
+  # The observability-operator imports only ConfigMaps with this label. The dashboards chart's
+  # own label helper must survive next to this chart's labels.common.
+  - it: labels every dashboard for the observability-operator
+    template: charts/dashboards/charts/observability/templates/configmap-dashboards.yaml
+    documentIndex: 0
+    asserts:
+      - notExists:
+          path: items[?(@.metadata.labels["app.giantswarm.io/kind"] != "dashboard")]
+      - exists:
+          path: items[?(@.metadata.labels["app.giantswarm.io/kind"] == "dashboard")]
+
   - it: renders the kubernetes dashboards by default
     template: charts/dashboards/charts/kubernetes/templates/configmap-dashboards.yaml
     documentIndex: 0
