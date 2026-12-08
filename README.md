@@ -91,6 +91,7 @@ Follow the [Installation guide](docs/INSTALL.md).
 | [External API](docs/EXTERNAL_API.md) | Authenticated ingest and read from outside the cluster |
 | [Agent credentials](docs/AGENT_CREDENTIALS.md) | Credentials for agents that push metrics, logs and traces |
 | [Alerting](docs/ALERTING.md) | The default Alertmanager config and how to provide your own |
+| [Verify signatures](docs/VERIFY_SIGNATURES.md) | Checking the cosign signatures of the dependency charts and the images |
 
 ## Contributing
 
