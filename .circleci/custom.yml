@@ -34,7 +34,7 @@ jobs:
       - checkout
       - run: ./tests/installer/run.ps1
   # Push the chart that build-chart packaged to the private registry. Release candidates
-  # go to charts/giantswarm-rc, releases go to charts/giantswarm.
+  # go to charts/giantswarm/rc, releases go to charts/giantswarm.
   push-chart-release:
     executor: architect/app-build-suite
     resource_class: small
@@ -47,7 +47,7 @@ jobs:
             printf '%s\n' "$ACR_GSOCIPRIVATE_PASSWORD" \
               | helm registry login gsociprivate.azurecr.io --username "$ACR_GSOCIPRIVATE_USERNAME" --password-stdin
             case "$CIRCLE_TAG" in
-              *-*) REPOSITORY=charts/giantswarm-rc ;;
+              *-*) REPOSITORY=charts/giantswarm/rc ;;
               *) REPOSITORY=charts/giantswarm ;;
             esac
             helm push observability-platform-*.tgz "oci://gsociprivate.azurecr.io/$REPOSITORY"
