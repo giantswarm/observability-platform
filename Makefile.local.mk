@@ -60,8 +60,7 @@ verify-health: ## Run the read-only health checks against the platform the input
 
 # The installer archive holds what install.sh needs, without the repository: the scripts,
 # their config, the values files, the local profile and the docs, without docs/LOCAL_DEV.md. Its config.env pins
-# PLATFORM_CHART_VERSION to the chart version of this tree. For a pre-release version, its
-# PLATFORM_CHART points at charts/giantswarm/rc.
+# PLATFORM_CHART_VERSION to the chart version of this tree.
 INSTALLER_VERSION ?= $(shell sed -n 's/^version: //p' helm/observability-platform/Chart.yaml)
 INSTALLER_NAME = observability-platform-installer-$(INSTALLER_VERSION)
 INSTALLER_FILES := README.md LICENSE CHANGELOG.md DCO SECURITY.md docs setup values \
@@ -72,8 +71,7 @@ installer: ## Package the install script, its config, the values and the docs in
 	mkdir -p build/$(INSTALLER_NAME)
 	# Tracked files only: no local keys, no untracked notes.
 	git ls-files -z $(INSTALLER_FILES) | tar --null -T - -cf - | tar -xf - -C build/$(INSTALLER_NAME)
-	sed -e 's/^PLATFORM_CHART_VERSION=.*/PLATFORM_CHART_VERSION=$(INSTALLER_VERSION)/' \
-	  $(if $(findstring -,$(INSTALLER_VERSION)),-e 's|^PLATFORM_CHART=oci://gsociprivate.azurecr.io/charts/giantswarm/|&rc/|') \
+	sed 's/^PLATFORM_CHART_VERSION=.*/PLATFORM_CHART_VERSION=$(INSTALLER_VERSION)/' \
 	  setup/config/config.env > build/$(INSTALLER_NAME)/setup/config/config.env
 	tar -czf build/$(INSTALLER_NAME).tar.gz -C build $(INSTALLER_NAME)
 	rm -rf build/$(INSTALLER_NAME)
