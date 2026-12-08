@@ -33,8 +33,7 @@ jobs:
     steps:
       - checkout
       - run: ./tests/installer/run.ps1
-  # The chart is a private deliverable: push the chart that build-chart packaged to
-  # Giant Swarm's private registry.
+  # Push the chart that build-chart packaged to the private registry.
   push-chart-release:
     executor: architect/app-build-suite
     resource_class: small
