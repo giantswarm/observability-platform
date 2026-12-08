@@ -15,7 +15,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Publish the Platform chart to the private registry `gsociprivate.azurecr.io`.
-- Publish Platform chart release candidates under `charts/giantswarm/rc`.
 
 ### Fixed
 
