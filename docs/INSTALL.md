@@ -279,9 +279,6 @@ the credentials:
 helm registry login gsociprivate.azurecr.io
 ```
 
-To check the signatures of the dependency charts and the images, see
-[VERIFY_SIGNATURES.md](./VERIFY_SIGNATURES.md).
-
 Run the install script with your copy of `config.env`:
 
 ```bash
