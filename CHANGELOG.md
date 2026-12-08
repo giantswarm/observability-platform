@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Install from Windows with the PowerShell script `setup/scripts/install.ps1`.
 - Restore Grafana's database to a point in time from its backups.
 
+### Changed
+
+- Publish the Platform chart to Giant Swarm's private registry only.
+
 ### Fixed
 
 - Install from macOS with the bash it ships with.

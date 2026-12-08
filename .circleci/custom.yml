@@ -33,6 +33,20 @@ jobs:
     steps:
       - checkout
       - run: ./tests/installer/run.ps1
+  # Release candidates and releases are for Giant Swarm and its customers only: push the
+  # chart that build-chart packaged to Giant Swarm's private registry.
+  push-chart-release:
+    executor: architect/app-build-suite
+    resource_class: small
+    steps:
+      - attach_workspace:
+          at: .
+      - run:
+          name: Push the chart to gsociprivate.azurecr.io
+          command: |
+            printf '%s\n' "$ACR_GSOCIPRIVATE_PASSWORD" \
+              | helm registry login gsociprivate.azurecr.io --username "$ACR_GSOCIPRIVATE_USERNAME" --password-stdin
+            helm push observability-platform-*.tgz oci://gsociprivate.azurecr.io/charts/giantswarm
 
 workflows:
   build:
@@ -72,3 +86,12 @@ workflows:
             branches:
               ignore:
                 - main
+      - push-chart-release:
+          context: architect
+          requires:
+            - build-chart
+          filters:
+            tags:
+              only: /^v.*/
+            branches:
+              ignore: /.*/
