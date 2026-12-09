@@ -257,6 +257,36 @@ defaultOrganization:
   - admins
 
 # ---------------------------------------------------------------------------
+# Curated dashboards: Giant Swarm's public dashboards (giantswarm/dashboards), in
+# the Default organization. The observability-operator loads them into Grafana.
+# They stay empty until metrics reach `global.tenant`. See docs/DASHBOARDS.md.
+# ---------------------------------------------------------------------------
+dashboards:
+  # -- Install the curated dashboards. Needs the observability-operator to be enabled.
+  enabled: true
+  global:
+    organizations:
+      # Only the public dashboards. The other directories hold Giant Swarm-only ones.
+      include:
+      - Shared Org
+    # Into the Default organization.
+    organizationMap:
+      Shared Org: Main Org.
+  # Dashboard capabilities. Each one installs the dashboards for a group of components.
+  observability:
+    enabled: true
+  kubernetes:
+    enabled: true
+  cloud:
+    enabled: false
+  security:
+    enabled: false
+  networking:
+    enabled: false
+  app_platform:
+    enabled: false
+
+# ---------------------------------------------------------------------------
 # Default Alertmanager config: a Secret holding the files in files/alertmanager.
 # The observability-operator loads it into Mimir Alertmanager for `global.tenant`.
 # See docs/ALERTING.md.

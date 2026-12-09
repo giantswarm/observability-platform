@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Install Giant Swarm's curated dashboards into Grafana's Default organization.
 - Install from Windows with the PowerShell script `setup/scripts/install.ps1`.
 - Restore Grafana's database to a point in time from its backups.
 
