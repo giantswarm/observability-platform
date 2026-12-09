@@ -28,7 +28,7 @@ dependencies:
     repository: oci://gsoci.azurecr.io/charts/giantswarm
     condition: loki.enabled
   - name: mimir
-    version: 0.31.0
+    version: 0.32.0
     repository: oci://gsoci.azurecr.io/charts/giantswarm
     condition: mimir.enabled
   - name: observability-platform-api
