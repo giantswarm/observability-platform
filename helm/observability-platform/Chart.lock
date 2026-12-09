@@ -4,7 +4,7 @@ dependencies:
   version: 4.36.1
 - name: grafana
   repository: oci://gsoci.azurecr.io/charts/giantswarm
-  version: 2.44.0
+  version: 2.45.0
 - name: loki
   repository: oci://gsoci.azurecr.io/charts/giantswarm
   version: 0.50.1
@@ -17,5 +17,5 @@ dependencies:
 - name: tempo
   repository: oci://gsoci.azurecr.io/charts/giantswarm
   version: 0.18.0
-digest: sha256:d716b78be51616761c98deddb565c4d13637fe2dba1b81671f3033c8156661e1
-generated: "2026-12-09T11:53:12.571107636+01:00"
+digest: sha256:2978f3d4aad8b5acb8b6f877f650dd942b0e4242477303192d2ce4a21df64e57
+generated: "2026-12-09T11:01:17.251181952Z"
