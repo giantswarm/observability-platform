@@ -9,9 +9,7 @@ These pushes don't go through the [Observability Platform API](./EXTERNAL_API.md
 also need to read use the API for that, with a JWT or its
 [read-only basic auth](./EXTERNAL_API.md#read-only-basic-auth).
 
-An AgentCredential can **only push, and only to its own backend**. It gets a `401` on the API, and
-on another backend's hostname while that backend has at least one AgentCredential. A backend with
-none answers `500` to every push: see [No credentials yet](#no-credentials-yet).
+An AgentCredential can **only push, and only to its own backend**.
 
 | Backend | `spec.backend` | Hostname | Push paths |
 | --- | --- | --- | --- |
@@ -130,73 +128,22 @@ kubectl get secret alloy-metrics -n my-team -o jsonpath='{.data.password}' | bas
 
 The gateway accepts a new credential within a few seconds.
 
-## Configure an agent
+## Push with a credential
 
-Each Alloy component below reads the username and password from environment variables. Set
-them from the generated Secret, for example with `secretKeyRef`. The URLs are the ones the
-observability-operator gives agents on Giant Swarm installations.
+An agent pushes with basic auth, using the `username` and `password` of the generated Secret, and
+names the tenant in `X-Scope-OrgID`. Without the header, the HTTP paths answer `400` and Tempo
+rejects gRPC calls with `no org id`. Read the Secret into the agent, for example with
+`secretKeyRef`. The push endpoints are in the [backend table](#push-with-agentcredentials).
 
-Metrics, through Prometheus remote-write:
-
-```alloy
-prometheus.remote_write "platform" {
-  endpoint {
-    url     = "https://mimir.example.com/api/v1/push"
-    headers = { "X-Scope-OrgID" = "<tenant>" }
-    basic_auth {
-      username = sys.env("METRICS_USERNAME")
-      password = sys.env("METRICS_PASSWORD")
-    }
-  }
-}
-```
-
-Logs, through the Loki push API:
-
-```alloy
-loki.write "platform" {
-  endpoint {
-    url     = "https://write.loki.example.com/loki/api/v1/push"
-    headers = { "X-Scope-OrgID" = "<tenant>" }
-    basic_auth {
-      username = sys.env("LOGS_USERNAME")
-      password = sys.env("LOGS_PASSWORD")
-    }
-  }
-}
-```
-
-Traces, through OTLP over gRPC:
-
-```alloy
-otelcol.auth.basic "traces" {
-  username = sys.env("TRACES_USERNAME")
-  password = sys.env("TRACES_PASSWORD")
-}
-
-otelcol.exporter.otlp "platform" {
-  client {
-    endpoint = "tempo.example.com:443"
-    headers  = { "X-Scope-OrgID" = "<tenant>" }
-    auth     = otelcol.auth.basic.traces.handler
-  }
-}
-```
-
-Over OTLP/HTTP, use `otelcol.exporter.otlphttp` with that backend's credential and one of these
-endpoints. The exporter appends `/v1/metrics`, `/v1/logs` or `/v1/traces`:
-
-- metrics: `https://mimir.example.com/otlp`
-- logs: `https://write.loki.example.com/otlp`
-- traces: `https://tempo.example.com/tempo`
+[ALLOY.md](./ALLOY.md) deploys Alloy with these credentials.
 
 Try a credential with `curl`. A `401` means the credential is wrong or belongs to another
-backend:
+backend. The API answers `401` to every AgentCredential:
 
 ```bash
 curl -sS -o /dev/null -w '%{http_code}\n' -u "$USERNAME:$PASSWORD" -H "X-Scope-OrgID: <tenant>" \
   -H "Content-Type: application/json" \
-  "https://write.loki.example.com/loki/api/v1/push" \
+  "https://write.loki.<global.domain>/loki/api/v1/push" \
   -d '{"streams":[{"stream":{"job":"agent-credential-test"},"values":[["'"$(date +%s)"'000000000","hello"]]}]}'
 ```
 
@@ -205,7 +152,6 @@ curl -sS -o /dev/null -w '%{http_code}\n' -u "$USERNAME:$PASSWORD" -H "X-Scope-O
 ```
 
 Clients that put credentials in a URL must percent-encode the `/` of the username, as `%2F`.
-Alloy and Prometheus take the username in a separate field and need nothing.
 
 ## Rotate and revoke
 
@@ -221,12 +167,6 @@ A backend with **no AgentCredentials** answers `500` on its push paths. The oper
 backend's htpasswd Secret only once its first credential exists, and leaves it empty after the
 last one is deleted, and Envoy Gateway fails closed on a missing or empty Secret. Create an
 AgentCredential for that backend.
-
-## Tenants
-
-A credential doesn't bind a tenant. The client chooses it with `X-Scope-OrgID`, as with a JWT.
-Without the header, the HTTP paths answer `400` and Tempo rejects gRPC calls with `no org id`, as
-on Giant Swarm installations.
 
 ## Limitations
 
