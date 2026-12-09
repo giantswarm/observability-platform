@@ -16,8 +16,8 @@ annotations:
   io.giantswarm.application.team: atlas
 dependencies:
   - name: dashboards
-    version: 4.36.1-rb6a8337ct20261203162147hfd21b1b
-    repository: oci://gsoci.azurecr.io/charts/giantswarm
+    version: 4.36.1
+    repository: https://giantswarm.github.io/control-plane-catalog/
     condition: dashboards.enabled
   - name: grafana
     version: 2.44.0

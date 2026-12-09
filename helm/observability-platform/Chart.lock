@@ -1,7 +1,7 @@
 dependencies:
 - name: dashboards
-  repository: oci://gsoci.azurecr.io/charts/giantswarm
-  version: 4.36.1-rb6a8337ct20261203162147hfd21b1b
+  repository: https://giantswarm.github.io/control-plane-catalog/
+  version: 4.36.1
 - name: grafana
   repository: https://giantswarm.github.io/giantswarm-catalog/
   version: 2.44.0
@@ -17,5 +17,5 @@ dependencies:
 - name: tempo
   repository: https://giantswarm.github.io/control-plane-catalog/
   version: 0.18.0
-digest: sha256:13d444a399af8c2bef005ed79633975f9f6ffa2a555bd8b0b3c1e8648411fd25
-generated: "2026-12-03T18:15:10.070900986+01:00"
+digest: sha256:030992e4f1021158917c7a245240249018aa418d5f5d7d6fa3e2e6152b8c048b
+generated: "2026-12-09T11:26:20.58267124+01:00"
