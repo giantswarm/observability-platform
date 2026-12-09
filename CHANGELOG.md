@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-09
+
 ### Added
 
 - Install Giant Swarm's curated dashboards into Grafana's Default organization.
@@ -60,7 +62,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Push metrics, logs and traces through the agent write routes with AgentCredentials.
 - Read and write metrics, logs and traces from outside the cluster through the Observability Platform API, with JWTs from your OIDC issuer.
 
-[Unreleased]: https://github.com/giantswarm/observability-platform/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/giantswarm/observability-platform/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/giantswarm/observability-platform/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/giantswarm/observability-platform/compare/v0.2.0-rc.1...v0.2.0
 [0.2.0-rc.1]: https://github.com/giantswarm/observability-platform/compare/v0.1.0...v0.2.0-rc.1
 [0.1.0]: https://github.com/giantswarm/observability-platform/releases/tag/v0.1.0
