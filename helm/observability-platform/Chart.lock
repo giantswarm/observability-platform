@@ -10,12 +10,12 @@ dependencies:
   version: 0.50.1
 - name: mimir
   repository: oci://gsoci.azurecr.io/charts/giantswarm
-  version: 0.31.0
+  version: 0.32.0
 - name: observability-platform-api
   repository: oci://gsoci.azurecr.io/charts/giantswarm
   version: 0.6.0
 - name: tempo
   repository: oci://gsoci.azurecr.io/charts/giantswarm
   version: 0.18.0
-digest: sha256:d716b78be51616761c98deddb565c4d13637fe2dba1b81671f3033c8156661e1
-generated: "2026-12-09T11:53:12.571107636+01:00"
+digest: sha256:f4e477ab721e95ab84e2a7f5441fbdbd4ce777d29fd115989a1f017f5ac0ed6c
+generated: "2026-12-09T11:01:44.000715435Z"
