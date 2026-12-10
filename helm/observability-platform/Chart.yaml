@@ -24,7 +24,7 @@ dependencies:
     repository: oci://gsoci.azurecr.io/charts/giantswarm
     condition: grafana.enabled
   - name: loki
-    version: 0.50.1
+    version: 0.51.0
     repository: oci://gsoci.azurecr.io/charts/giantswarm
     condition: loki.enabled
   - name: mimir
