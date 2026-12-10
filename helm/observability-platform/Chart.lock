@@ -1,7 +1,7 @@
 dependencies:
 - name: dashboards
   repository: oci://gsoci.azurecr.io/charts/giantswarm
-  version: 4.36.1
+  version: 4.37.0
 - name: grafana
   repository: oci://gsoci.azurecr.io/charts/giantswarm
   version: 2.44.0
@@ -17,5 +17,5 @@ dependencies:
 - name: tempo
   repository: oci://gsoci.azurecr.io/charts/giantswarm
   version: 0.18.0
-digest: sha256:d716b78be51616761c98deddb565c4d13637fe2dba1b81671f3033c8156661e1
-generated: "2026-12-09T11:53:12.571107636+01:00"
+digest: sha256:f5f511b30e307f9a366fa3d042c899f0a37275bd9cdd0b35bafe8f89c9ad6ec9
+generated: "2026-12-10T23:58:30.258421649Z"
