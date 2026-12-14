@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Team Moose now owns this repository.
+- Document how to delete old Grafana backups after a restore and how to find why backups fail.
 
 ## [0.3.0] - 2026-12-09
 

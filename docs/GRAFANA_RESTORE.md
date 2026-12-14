@@ -36,7 +36,8 @@ base backup before a point in time, plus the archived WAL up to that point:
 
 The restore reads the backups from where they are now, and the new cluster writes its own
 backups to a **new** path: it starts a new timeline, and barman refuses to archive it on top of
-the old one.
+the old one. On the old path, the PostgreSQL logs show
+`WAL archive check failed for server grafana-postgresql: Expected empty archive`.
 
 | | Value |
 | --- | --- |
@@ -174,9 +175,16 @@ Check that backups work on the new path (see
 [Check that backups work](./GRAFANA_DATABASE.md#check-that-backups-work)).
 
 The old path keeps the backups from before the restore **until you delete them**: retention
-applies only to the path the backup `ObjectStore` writes to, the new one. Delete the old path's
-contents once a base backup on the new path has completed, or let a lifecycle rule on the bucket
-expire them.
+applies only to the path the backup `ObjectStore` writes to, the new one. Delete them once a base
+backup on the new path has completed, or let a lifecycle rule on the bucket expire them.
+
+barman keeps a path's backups under `grafana-postgresql/`, the cluster's name. Delete only that
+prefix of the old path: when the old path is the bucket root, the new path is inside it. With
+the AWS CLI, for example:
+
+```bash
+aws s3 rm --recursive s3://<bucket>/grafana-postgresql/ --endpoint-url https://<endpoint>
+```
 
 ## 7. Review credentials
 

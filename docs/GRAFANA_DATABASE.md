@@ -207,6 +207,13 @@ kubectl get backup.postgresql.cnpg.io -n monitoring --sort-by=.metadata.creation
 - **Cluster conditions:** `ContinuousArchiving` and `LastBackupSucceeded` must be `True`.
 - **Backups:** the hourly `Backup`s must reach phase `completed`.
 
+When either fails, the primary's logs usually give the reason, often the store's credentials,
+bucket or network:
+
+```bash
+kubectl logs -n monitoring -l cnpg.io/cluster=grafana-postgresql,cnpg.io/instanceRole=primary --all-containers
+```
+
 Backups also stop when the plugin's mTLS certificates expire. cert-manager renews them, so check
 that it does:
 
