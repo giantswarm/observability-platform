@@ -20,7 +20,7 @@ dependencies:
     repository: oci://gsoci.azurecr.io/charts/giantswarm
     condition: dashboards.enabled
   - name: grafana
-    version: 2.44.0
+    version: 2.45.0
     repository: oci://gsoci.azurecr.io/charts/giantswarm
     condition: grafana.enabled
   - name: loki
