@@ -596,11 +596,6 @@ loki:
     networkPolicy:
       enabled: false
       flavor: kubernetes
-      # Off: with the other policies disabled, this egress-only policy alone
-      # default-denies all other backend egress (gossip, DNS, object storage)
-      # on any CNI that enforces NetworkPolicies.
-      egressKubeApiserver:
-        enabled: false
     # Each Loki component runs in its own pods. The upstream chart fails the render
     # when the SimpleScalable targets (read, write, backend) and the distributed
     # targets both have replicas, so read, write and backend get 0.
