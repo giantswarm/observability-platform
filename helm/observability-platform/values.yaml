@@ -700,10 +700,6 @@ loki:
             clients:
               mimir:
                 url: http://mimir-gateway/api/v1/push
-        # loki-app 0.50.1 enables multi-tenant queries through `read`'s extraArgs only.
-        # In Distributed mode the queriers need it in the config.
-        querier:
-          multi_tenant_queries_enabled: true
         # The compactor needs no storage block. It follows `schemaConfig`. No
         # retention is enabled, so no delete request store is set. Enabling
         # retention requires `compactor.delete_request_store: ${OBS_BACKEND}`.
