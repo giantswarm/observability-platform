@@ -7,7 +7,7 @@ dependencies:
   version: 2.44.0
 - name: loki
   repository: oci://gsoci.azurecr.io/charts/giantswarm
-  version: 0.50.1
+  version: 0.51.0
 - name: mimir
   repository: oci://gsoci.azurecr.io/charts/giantswarm
   version: 0.31.0
@@ -17,5 +17,5 @@ dependencies:
 - name: tempo
   repository: oci://gsoci.azurecr.io/charts/giantswarm
   version: 0.18.0
-digest: sha256:d716b78be51616761c98deddb565c4d13637fe2dba1b81671f3033c8156661e1
-generated: "2026-12-09T11:53:12.571107636+01:00"
+digest: sha256:029ad4503b1ffcab14732b78aded6af4aaa43bddc0ca3fb8ef6507dbb1060750
+generated: "2026-12-09T11:01:31.04771884Z"
