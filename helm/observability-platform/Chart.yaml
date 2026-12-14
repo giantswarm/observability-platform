@@ -36,7 +36,7 @@ dependencies:
     repository: oci://gsoci.azurecr.io/charts/giantswarm
     condition: observabilityPlatformApi.enabled
   - name: tempo
-    version: 0.18.0
+    version: 0.19.0
     repository: oci://gsoci.azurecr.io/charts/giantswarm
     condition: tempo.enabled
 maintainers:

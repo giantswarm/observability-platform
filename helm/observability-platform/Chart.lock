@@ -16,6 +16,6 @@ dependencies:
   version: 0.6.0
 - name: tempo
   repository: oci://gsoci.azurecr.io/charts/giantswarm
-  version: 0.18.0
-digest: sha256:ce4295407c60eb3bd068079637c3f140894fea7ef472bf46657fe428e607b1b8
-generated: "2026-12-14T19:25:00.316476473Z"
+  version: 0.19.0
+digest: sha256:40a912e8e02cae02a99c86d7716a76ca150746a98fefd8cf301cf307a61477fe
+generated: "2026-12-14T19:32:03.55743079Z"
