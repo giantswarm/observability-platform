@@ -19,6 +19,9 @@ loki:
             enabled: false
 ```
 
+Alerts on the platform's own components, and their runbooks, are listed in
+[Operations](../operations/README.md).
+
 Each tenant has one Alertmanager config, stored in one Secret. A tenant without a Secret uses
 the fallback config: one receiver with no integrations.
 
