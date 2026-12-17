@@ -57,7 +57,7 @@ workflows:
       - architect/run-tests-with-ats:
           name: execute-chart-tests
           context: architect
-          app-test-suite_container_tag: "1.1.0"
+          app-test-suite_container_tag: "1.1.1"
           create_kind_cluster: true
           kind_config: .ats/kind-config.yaml
           chart_archive_prefix: observability-platform
