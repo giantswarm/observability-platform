@@ -40,7 +40,9 @@ The `tracing` block samples every trace (`sampling_fraction = 1.0`). Lower it to
 
    The observability-operator writes the Secrets `alloy-metrics`, `alloy-logs` and
    `alloy-traces` next to them. Alloy loads each one into its environment, under the prefix
-   `METRICS_`, `LOGS_` or `TRACES_`.
+   `METRICS_`, `LOGS_` or `TRACES_`. Alloy loads them only when it starts. After a
+   [rotation](./AGENT_CREDENTIALS.md#rotate-and-revoke), restart Alloy with
+   `kubectl rollout restart -n alloy deploy/alloy`.
 
 2. Replace the placeholders under `alloy.alloy.extraEnv` in
    [`values.yaml`](./examples/alloy/values.yaml).
