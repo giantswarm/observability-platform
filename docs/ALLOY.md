@@ -13,12 +13,12 @@ The sample is in [`examples/alloy/`](./examples/alloy/).
 
 | Signal | Source | Backend | Find it with |
 | --- | --- | --- | --- |
-| Metrics | `prometheus.exporter.self` scrapes Alloy's `/metrics` every 15 s | Mimir, through Prometheus remote-write | `alloy_build_info{job="integrations/self"}` |
+| Metrics | `prometheus.scrape` scrapes Alloy's own metrics from `prometheus.exporter.self` every 15 s | Mimir, through Prometheus remote-write | `alloy_build_info{job="integrations/self"}` |
 | Logs | The `logging` block sends Alloy's own log lines | Loki, through the Loki push API | `{job="alloy"}` |
 | Traces | The `tracing` block traces Alloy's component evaluations | Tempo, through OTLP/gRPC | `{ resource.service.name = "alloy" }` |
 
-Every metric and log stream carries a `cluster` label. Log streams also carry `instance`, the
-name of the Alloy pod.
+Every metric and log stream carries a `cluster` label. Log streams also carry `job="alloy"`,
+`component="alloy"` and `instance`, the name of the Alloy pod.
 
 The `tracing` block samples every trace (`sampling_fraction = 1.0`). Lower it to send less.
 

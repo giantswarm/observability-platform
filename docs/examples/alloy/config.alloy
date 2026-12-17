@@ -5,7 +5,8 @@
 // values.yaml sets them.
 
 // ---------------------------------------------------------------------------
-// Metrics: Alloy scrapes its own /metrics endpoint and pushes to Mimir.
+// Metrics: prometheus.scrape scrapes Alloy's own metrics from
+// prometheus.exporter.self. prometheus.remote_write pushes them to Mimir.
 // ---------------------------------------------------------------------------
 
 prometheus.exporter.self "alloy" { }
@@ -38,7 +39,8 @@ logging {
 	write_to = [loki.process.alloy.receiver]
 }
 
-// Loki needs at least one stream label. Alloy's own log lines carry none.
+// Alloy's own log lines carry only the label component="alloy".
+// This stage adds job and instance.
 loki.process "alloy" {
 	stage.static_labels {
 		values = {
