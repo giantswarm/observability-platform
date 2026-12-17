@@ -221,7 +221,7 @@ When either fails, find the reason:
 
   ```bash
   kubectl logs -n monitoring -l cnpg.io/cluster=grafana-postgresql,cnpg.io/instanceRole=primary \
-    -c plugin-barman-cloud --since=2h
+    -c plugin-barman-cloud --since=2h --tail=-1
   ```
 
 Backups also stop when the plugin's mTLS certificates expire. cert-manager renews them, so check

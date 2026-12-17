@@ -178,13 +178,17 @@ The old path keeps the backups from before the restore **until you delete them**
 applies only to the path the backup `ObjectStore` writes to, the new one. Delete them once a base
 backup on the new path has completed, or let a lifecycle rule on the bucket expire them.
 
+Keep the old backups until you are sure you won't need a point from before the restore: deleting them can't be undone.
+
 barman keeps a path's backups under `grafana-postgresql/`, the cluster's name. Delete only that
 prefix of the old path: when the old path is the bucket root, the new path is inside it. With
-the AWS CLI, for example (leave out `--endpoint-url` for AWS S3):
+the AWS CLI, for example (leave out `--endpoint-url` for AWS S3), first list what it would delete:
 
 ```bash
-aws s3 rm --recursive <old path>grafana-postgresql/ --endpoint-url https://<endpoint>
+aws s3 rm --recursive --dryrun <old path>grafana-postgresql/ --endpoint-url https://<endpoint>
 ```
+
+Then run the same command without `--dryrun`.
 
 ## 7. Review credentials
 
