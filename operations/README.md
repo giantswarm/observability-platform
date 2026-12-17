@@ -20,9 +20,8 @@ metrics.
 
 ## Alerts
 
-All of these alerts are `severity: page`. "Working hours" means Giant Swarm only acts on the
-alert during working hours on its own installations. Route those alerts accordingly if you don't
-want them to wake anyone up.
+"Working hours" means Giant Swarm only acts on the alert during working hours on its own
+installations. Route those alerts accordingly if you don't want them to wake anyone up.
 
 | Alert | Group | Severity | Working hours | Runbook |
 |---|---|---|---|---|

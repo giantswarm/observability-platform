@@ -16,13 +16,15 @@ to 3 of them, so one ingester down is tolerated.
 
 | Component | What breaks |
 |---|---|
-| `mimir-distributor` | Agents can't write metrics. Pushes fail and agents retry or drop samples. |
+| `mimir-distributor` | Agents can't write metrics. Pushes fail and agents retry or drop samples. This alert can't reach you then: see [Dependencies](#dependencies). |
 | `mimir-ingester` | One down: nothing visible. Two or more down: writes fail and queries miss the most recent data. |
-| `mimir-querier`, `mimir-query-frontend`, `mimir-query-scheduler` | Queries fail and dashboards are empty. The ruler queries on its own and keeps evaluating rules. |
-| `mimir-ruler` | Recording and alerting rules aren't evaluated, so other alerts stop firing. |
-| `mimir-alertmanager` | Alert notifications aren't sent. |
-| `mimir-store-gateway` | Queries over older data, which lives in object storage, fail, and so do rules that read it. |
+| `mimir-query-frontend` | Queries fail and dashboards are empty. The ruler queries on its own and keeps evaluating rules. |
+| `mimir-querier`, `mimir-query-scheduler` | One down: the other replica takes the queries. All down: queries fail and dashboards are empty. The ruler queries on its own and keeps evaluating rules. |
+| `mimir-ruler` | Recording and alerting rules aren't evaluated, so other alerts stop firing. This alert can't reach you then: see [Dependencies](#dependencies). |
+| `mimir-alertmanager` | Alert notifications aren't sent, this one included: see [Dependencies](#dependencies). |
+| `mimir-store-gateway` | One down: nothing visible. All down: queries over older data, which lives in object storage, fail, and so do rules that read it. |
 | `mimir-compactor` | Nothing at once. Blocks pile up in object storage, and queries get slower over time. |
+| `mimir-overrides-exporter` | Writes and queries keep working. The per-tenant limit metrics it exports stop. |
 | `mimir-*-cache` | Queries get slower. The caches are off by default, so this only applies if you turned them on. |
 
 When several components are down at once, look for a shared cause first: a node, object
@@ -44,7 +46,8 @@ as well.
 
    - `CrashLoopBackOff` or many restarts: go to step 2.
    - `Pending`: read the events at the bottom of `describe`. The usual causes are no node with
-     enough CPU or memory, or a PersistentVolumeClaim that can't be bound.
+     enough CPU or memory, or a PersistentVolumeClaim that can't be bound. A pod that isn't
+     scheduled has no scrape target, so this applies to a sibling replica or after a reschedule.
    - `Running` and ready: the process is up but its metrics can't be scraped. Go to step 3.
 
 2. Read the logs of the failing container, including the previous run:
@@ -74,7 +77,8 @@ as well.
    If the endpoint answers, look at the path between your collector and the pod. A NetworkPolicy may
    block the collector, or the collector may have lost its permissions to discover the target.
 
-4. Check resource use and recent events. This works when Mimir itself can't answer queries:
+4. Check resource use and recent events. This works when Mimir itself can't answer queries.
+   `kubectl top` needs metrics-server in the cluster:
 
    ```bash
    kubectl top pod --namespace monitoring --selector app.kubernetes.io/name=mimir
@@ -105,8 +109,9 @@ as well.
   1. Raise `storage` on each of the component's PersistentVolumeClaims with `kubectl edit pvc`.
   2. Delete the StatefulSet but keep its pods:
      `kubectl delete statefulset --namespace monitoring mimir-<component> --cascade=orphan`.
-  3. Set `mimir.mimir.<component>.persistentVolume.size` to the new size in the values and
-     upgrade the release, which recreates the StatefulSet.
+  3. Set `mimir.mimir.<component>.persistentVolume.size` to the new size in the values, with
+     underscores in `<component>` (for example `store_gateway`), and upgrade the release, which
+     recreates the StatefulSet.
 
   If you can't grow the volume, an ingester's volume can be wiped to get it running again. Wipe
   only one ingester at a time and wait until it is ready again before the next: each sample is
