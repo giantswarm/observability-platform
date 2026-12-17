@@ -17,6 +17,10 @@ An AgentCredential can **only push, and only to its own backend**.
 | Loki | `logs` | `write.loki.<global.domain>` | `/loki/api/v1/push`, `/otlp/v1/logs` |
 | Tempo | `traces` | `tempo.<global.domain>` | OTLP/gRPC on port 443, OTLP/HTTP at `/tempo/v1/traces` |
 
+OTLP/HTTP exporters that append `/v1/metrics`, `/v1/logs` or `/v1/traces` themselves take the
+base URL: `https://mimir.<global.domain>/otlp`, `https://write.loki.<global.domain>/otlp` and
+`https://tempo.<global.domain>/tempo`.
+
 ## Turn it on
 
 ```yaml
