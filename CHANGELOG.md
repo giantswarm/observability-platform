@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Deploy Grafana Alloy from a sample that sends its own metrics, logs and traces to the platform.
+
 ### Changed
 
 - Team Moose now owns this repository.
