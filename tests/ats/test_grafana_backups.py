@@ -68,7 +68,7 @@ def test_backup_in_garage_bucket(backup_id):
         pytest.skip("the store is not the local Garage")
     container = {
         "name": "ls",
-        "image": "amazon/aws-cli:2.41.0",
+        "image": "amazon/aws-cli:2.43.0",
         "args": ["--endpoint-url", GARAGE, "--region", "garage", "s3", "ls", f"s3://{BUCKET}/{CLUSTER}/base/", "--recursive"],
         "envFrom": [{"secretRef": {"name": "garage-credentials"}}],
         "env": [{"name": "HOME", "value": "/tmp"}],

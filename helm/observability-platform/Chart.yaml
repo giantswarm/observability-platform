@@ -3,7 +3,7 @@ name: observability-platform
 description: Giant Swarm Observability Platform - a self-hosted observability stack
 type: application
 appVersion: 0.0.0-dev
-version: 0.2.0
+version: 0.3.0
 home: https://github.com/giantswarm/observability-platform
 icon: https://s.giantswarm.io/app-icons/giantswarm/1/light.svg
 annotations:
@@ -15,25 +15,29 @@ annotations:
   io.giantswarm.application.managed: "false"
   io.giantswarm.application.team: atlas
 dependencies:
+  - name: dashboards
+    version: 4.37.0
+    repository: oci://gsoci.azurecr.io/charts/giantswarm
+    condition: dashboards.enabled
   - name: grafana
-    version: 2.44.0
-    repository: https://giantswarm.github.io/giantswarm-catalog/
+    version: 2.45.0
+    repository: oci://gsoci.azurecr.io/charts/giantswarm
     condition: grafana.enabled
   - name: loki
-    version: 0.50.1
-    repository: https://giantswarm.github.io/giantswarm-catalog/
+    version: 0.51.0
+    repository: oci://gsoci.azurecr.io/charts/giantswarm
     condition: loki.enabled
   - name: mimir
-    version: 0.31.0
-    repository: https://giantswarm.github.io/control-plane-catalog/
+    version: 0.32.0
+    repository: oci://gsoci.azurecr.io/charts/giantswarm
     condition: mimir.enabled
   - name: observability-platform-api
     version: 0.6.0
-    repository: https://giantswarm.github.io/control-plane-catalog/
+    repository: oci://gsoci.azurecr.io/charts/giantswarm
     condition: observabilityPlatformApi.enabled
   - name: tempo
-    version: 0.18.0
-    repository: https://giantswarm.github.io/control-plane-catalog/
+    version: 0.19.0
+    repository: oci://gsoci.azurecr.io/charts/giantswarm
     condition: tempo.enabled
 maintainers:
   - name: giantswarm/team-atlas

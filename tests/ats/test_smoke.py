@@ -1,4 +1,4 @@
-"""Smoke test: workloads ready, Grafana up, one write/read round trip per signal
+"""Smoke test: workloads ready, Grafana up with the curated dashboards, one write/read round trip per signal
 through the external API, one log pushed with an AgentCredential, and 401s without
 a token or with another backend's credential.
 
@@ -43,6 +43,19 @@ def test_grafana_health(grafana):
 
 def test_grafana_login(grafana, grafana_admin):
     grafana.request("GET", "/api/org", auth=grafana_admin).raise_for_status()
+
+
+def test_grafana_curated_dashboard(grafana, grafana_admin):
+    # "Mimir / Writes", from the dashboards subchart's observability capability. The
+    # observability-operator loads it into the Default organization, org 1 ("Main Org.").
+    uid = "8280707b8f16e7b87b840fc1cc92d4c5"
+
+    def dashboard_in_main_org():
+        r = grafana.request("GET", f"/api/dashboards/uid/{uid}", auth=grafana_admin, headers={"X-Grafana-Org-Id": "1"})
+        r.raise_for_status()
+        assert r.json()["meta"]["folderTitle"] == "Mimir", r.json()["meta"]
+
+    retry(300, dashboard_in_main_org)
 
 
 # == Write, one request per signal, through the external API

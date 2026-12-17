@@ -1,18 +1,21 @@
 dependencies:
+- name: dashboards
+  repository: oci://gsoci.azurecr.io/charts/giantswarm
+  version: 4.37.0
 - name: grafana
-  repository: https://giantswarm.github.io/giantswarm-catalog/
-  version: 2.44.0
+  repository: oci://gsoci.azurecr.io/charts/giantswarm
+  version: 2.45.0
 - name: loki
-  repository: https://giantswarm.github.io/giantswarm-catalog/
-  version: 0.50.1
+  repository: oci://gsoci.azurecr.io/charts/giantswarm
+  version: 0.51.0
 - name: mimir
-  repository: https://giantswarm.github.io/control-plane-catalog/
-  version: 0.31.0
+  repository: oci://gsoci.azurecr.io/charts/giantswarm
+  version: 0.32.0
 - name: observability-platform-api
-  repository: https://giantswarm.github.io/control-plane-catalog/
+  repository: oci://gsoci.azurecr.io/charts/giantswarm
   version: 0.6.0
 - name: tempo
-  repository: https://giantswarm.github.io/control-plane-catalog/
-  version: 0.18.0
-digest: sha256:68e2916ee33ccb13e85f52dee48f2051efb05fb7019011ca5b3de24d9db0436a
-generated: "2026-11-24T11:29:51.73380948+01:00"
+  repository: oci://gsoci.azurecr.io/charts/giantswarm
+  version: 0.19.0
+digest: sha256:40a912e8e02cae02a99c86d7716a76ca150746a98fefd8cf301cf307a61477fe
+generated: "2026-12-14T19:32:03.55743079Z"

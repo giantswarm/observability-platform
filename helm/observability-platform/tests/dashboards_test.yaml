@@ -1,0 +1,70 @@
+# The curated dashboards subchart (dashboards.*): which dashboards it renders and where they go.
+suite: dashboards
+values:
+  - values/azure.yaml
+templates:
+  - charts/dashboards/charts/*/templates/configmap-dashboards.yaml
+release:
+  name: obs
+  namespace: monitoring
+tests:
+
+  - it: sends the public observability dashboards to the Default organization
+    template: charts/dashboards/charts/observability/templates/configmap-dashboards.yaml
+    documentIndex: 0
+    asserts:
+      - exists:
+          path: items[?(@.metadata.annotations["observability.giantswarm.io/organization"] == "Main Org.")]
+      - notExists:
+          path: items[?(@.metadata.annotations["observability.giantswarm.io/organization"] != "Main Org.")]
+      - exists:
+          path: items[?(@.metadata.annotations["observability.giantswarm.io/folder"] == "Observability/Mimir")]
+      - equal:
+          path: items[0].metadata.namespace
+          value: monitoring
+
+  # The observability-operator imports only ConfigMaps with this label. The dashboards chart's
+  # own label helper must survive next to this chart's labels.common.
+  - it: labels every dashboard for the observability-operator
+    template: charts/dashboards/charts/observability/templates/configmap-dashboards.yaml
+    documentIndex: 0
+    asserts:
+      - notExists:
+          path: items[?(@.metadata.labels["app.giantswarm.io/kind"] != "dashboard")]
+      - exists:
+          path: items[?(@.metadata.labels["app.giantswarm.io/kind"] == "dashboard")]
+
+  - it: renders the kubernetes dashboards by default
+    template: charts/dashboards/charts/kubernetes/templates/configmap-dashboards.yaml
+    documentIndex: 0
+    asserts:
+      - exists:
+          path: items[?(@.metadata.annotations["observability.giantswarm.io/folder"] == "Kubernetes/Mixin")]
+
+  # One dashboard of each capability that is off by default.
+  - it: renders no cloud, security, networking or app_platform dashboards by default
+    asserts:
+      - notExists:
+          path: items[?(@.data["karpenter.json"])]
+      - notExists:
+          path: items[?(@.data["dex.json"])]
+      - notExists:
+          path: items[?(@.data["cilium-overview.json"])]
+      - notExists:
+          path: items[?(@.data["managed-apps.json"])]
+
+  - it: renders a capability once it is turned on
+    template: charts/dashboards/charts/networking/templates/configmap-dashboards.yaml
+    set:
+      dashboards.networking.enabled: true
+    documentIndex: 0
+    asserts:
+      - exists:
+          path: items[?(@.data["cilium-overview.json"])]
+
+  - it: renders no dashboards with dashboards.enabled false
+    set:
+      dashboards.enabled: false
+    asserts:
+      - hasDocuments:
+          count: 0

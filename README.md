@@ -57,6 +57,7 @@ Each component can be switched on or off. A default install runs everything exce
 | [Tempo](https://github.com/giantswarm/tempo-app) | Multi-tenant trace storage, queried with TraceQL. |
 | [Grafana](https://github.com/giantswarm/grafana-app) | Dashboards, data exploration and alert management across all three signals. |
 | [observability-operator](https://github.com/giantswarm/observability-operator) | Turns Kubernetes resources into platform configuration: Grafana organizations with their datasources, dashboards, Alertmanager configs and agent credentials. Installed as its own release, before the chart. |
+| [Dashboards](https://github.com/giantswarm/dashboards) | Giant Swarm's curated dashboards for the platform components and Kubernetes, in Grafana's Default organization. See [Dashboards](docs/DASHBOARDS.md). |
 | [observability-platform-api](https://github.com/giantswarm/observability-platform-api) | One authenticated HTTPS endpoint for reading and writing all three signals from outside the cluster, with JWTs from your OIDC issuer. Opt-in. |
 
 Related projects, not part of the chart:
@@ -84,6 +85,7 @@ Follow the [Installation guide](docs/INSTALL.md).
 | [Prepare your environment](https://docs.giantswarm.io/overview/observability/standalone/prepare-your-environment/) | Cluster, capacity, network and object storage requirements |
 | [Installation guide](docs/INSTALL.md) | Prerequisites, network access, install and uninstall |
 | [Grafana database](docs/GRAFANA_DATABASE.md) | Grafana on PostgreSQL with CloudNativePG, its secret key, backups to object storage, and keeping Grafana on SQLite |
+| [Grafana restore](docs/GRAFANA_RESTORE.md) | Restoring Grafana's database from its backups, to a point in time |
 | [Object storage](docs/OBJECT_STORAGE.md) | Buckets, credentials and values for S3 and Azure Blob Storage |
 | [EKS cluster](docs/EKS_CLUSTER.md) | Creating a cluster the platform runs on, with `eksctl` |
 | [Gateway](docs/GATEWAY.md) | Envoy Gateway, the Gateway, its certificate and its DNS record |
@@ -91,6 +93,7 @@ Follow the [Installation guide](docs/INSTALL.md).
 | [Agent credentials](docs/AGENT_CREDENTIALS.md) | Credentials for agents that push metrics, logs and traces |
 | [Alloy](docs/ALLOY.md) | A sample Alloy deployment that sends its own metrics, logs and traces |
 | [Alerting](docs/ALERTING.md) | The default Alertmanager config and how to provide your own |
+| [Dashboards](docs/DASHBOARDS.md) | The curated dashboards, choosing them, and adding your own |
 
 ## Contributing
 

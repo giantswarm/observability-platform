@@ -7,9 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Team Moose now owns this repository.
+
+## [0.3.0] - 2026-12-09
+
 ### Added
 
+- Install Giant Swarm's curated dashboards into Grafana's Default organization.
 - Install from Windows with the PowerShell script `setup/scripts/install.ps1`.
+- Restore Grafana's database to a point in time from its backups.
+
+### Changed
+
+- Pull the dependency charts from the gsoci.azurecr.io OCI registry.
+- Publish the Platform chart to the private registry `gsociprivate.azurecr.io`.
 
 ### Fixed
 
@@ -53,7 +66,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Push metrics, logs and traces through the agent write routes with AgentCredentials.
 - Read and write metrics, logs and traces from outside the cluster through the Observability Platform API, with JWTs from your OIDC issuer.
 
-[Unreleased]: https://github.com/giantswarm/observability-platform/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/giantswarm/observability-platform/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/giantswarm/observability-platform/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/giantswarm/observability-platform/compare/v0.2.0-rc.1...v0.2.0
 [0.2.0-rc.1]: https://github.com/giantswarm/observability-platform/compare/v0.1.0...v0.2.0-rc.1
 [0.1.0]: https://github.com/giantswarm/observability-platform/releases/tag/v0.1.0

@@ -237,13 +237,13 @@ observabilityPlatformApi:
 localObjectStorage:
   enabled: false
   azurite:
-    image: mcr.microsoft.com/azure-storage/azurite:3.37.0
+    image: mcr.microsoft.com/azure-storage/azurite:3.38.0
     # Job that creates the containers, which Azurite does not create itself.
-    initImage: mcr.microsoft.com/azure-cli:2.93.0
+    initImage: mcr.microsoft.com/azure-cli:2.94.1
   garage:
-    image: dxflrs/garage:v2.5.0
+    image: dxflrs/garage:v2.6.0
     # Job that creates the buckets, which Garage does not create itself.
-    initImage: amazon/aws-cli:2.41.0
+    initImage: amazon/aws-cli:2.43.7
 
 # ---------------------------------------------------------------------------
 # Default organization: a GrafanaOrganization that takes over Grafana's default
@@ -255,6 +255,36 @@ defaultOrganization:
   enabled: true
   admins:
   - admins
+
+# ---------------------------------------------------------------------------
+# Curated dashboards: Giant Swarm's public dashboards (giantswarm/dashboards), in
+# the Default organization. The observability-operator loads them into Grafana.
+# They stay empty until metrics reach `global.tenant`. See docs/DASHBOARDS.md.
+# ---------------------------------------------------------------------------
+dashboards:
+  # -- Install the curated dashboards. Needs the observability-operator to be enabled.
+  enabled: true
+  global:
+    organizations:
+      # Only the public dashboards. The other directories hold Giant Swarm-only ones.
+      include:
+      - Shared Org
+    # Into the Default organization.
+    organizationMap:
+      Shared Org: Main Org.
+  # Dashboard capabilities. Each one installs the dashboards for a group of components.
+  observability:
+    enabled: true
+  kubernetes:
+    enabled: true
+  cloud:
+    enabled: false
+  security:
+    enabled: false
+  networking:
+    enabled: false
+  app_platform:
+    enabled: false
 
 # ---------------------------------------------------------------------------
 # Default Alertmanager config: a Secret holding the files in files/alertmanager.

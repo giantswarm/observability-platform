@@ -107,6 +107,13 @@
         "admins": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
       }
     },
+    "dashboards": {
+      "type": "object",
+      "description": "The curated dashboards subchart (giantswarm/dashboards). Needs the observability-operator - see docs/DASHBOARDS.md.",
+      "properties": {
+        "enabled": { "type": "boolean" }
+      }
+    },
     "defaultAlertmanagerConfig": {
       "type": "object",
       "description": "The Alertmanager config Secret for the tenant set in global.tenant, rendered from files/alertmanager.",
