@@ -1,0 +1,75 @@
+# With the external API on, plus Tempo and basic auth, the observability-platform-api
+# subchart renders every route group: Loki, Mimir and Tempo, and the basic-auth routes of
+# Mimir and Loki. Each parentRef names the https listener, so no token or telemetry reaches
+# a plain HTTP listener on the same Gateway.
+suite: observability platform api routes
+values:
+  - values/s3-compatible.yaml
+  - values/platform-api.yaml
+release:
+  name: obs
+  namespace: monitoring
+capabilities:
+  apiVersions:
+    - gateway.networking.k8s.io/v1/HTTPRoute
+    - gateway.envoyproxy.io/v1alpha1/SecurityPolicy
+tests:
+
+  - it: attaches the Loki routes to the https listener only
+    asserts:
+      - &one
+        lengthEqual:
+          path: spec.parentRefs
+          count: 1
+        template: charts/observability-platform-api/templates/loki/route-read.yaml
+      - &https
+        equal:
+          path: spec.parentRefs[0].sectionName
+          value: https
+        template: charts/observability-platform-api/templates/loki/route-read.yaml
+      - <<: *one
+        template: charts/observability-platform-api/templates/loki/route-write.yaml
+      - <<: *https
+        template: charts/observability-platform-api/templates/loki/route-write.yaml
+
+  - it: attaches the Mimir routes to the https listener only
+    asserts:
+      - <<: *one
+        template: charts/observability-platform-api/templates/mimir/route-read.yaml
+      - <<: *https
+        template: charts/observability-platform-api/templates/mimir/route-read.yaml
+      - <<: *one
+        template: charts/observability-platform-api/templates/mimir/route-write.yaml
+      - <<: *https
+        template: charts/observability-platform-api/templates/mimir/route-write.yaml
+
+  - it: attaches the Tempo HTTP routes to the https listener only
+    asserts:
+      - <<: *one
+        template: charts/observability-platform-api/templates/tempo/route-read.yaml
+      - <<: *https
+        template: charts/observability-platform-api/templates/tempo/route-read.yaml
+      - <<: *one
+        template: charts/observability-platform-api/templates/tempo/route-write.yaml
+      - <<: *https
+        template: charts/observability-platform-api/templates/tempo/route-write.yaml
+
+  - it: attaches the Tempo GRPCRoutes to the https listener only
+    asserts:
+      - hasDocuments:
+          count: 2
+        template: charts/observability-platform-api/templates/tempo/route-grpc.yaml
+      - <<: *one
+        template: charts/observability-platform-api/templates/tempo/route-grpc.yaml
+      - <<: *https
+        template: charts/observability-platform-api/templates/tempo/route-grpc.yaml
+
+  - it: attaches the basic-auth routes of Mimir and Loki to the https listener only
+    asserts:
+      - hasDocuments:
+          count: 2
+        template: charts/observability-platform-api/templates/basicauth/routes.yaml
+      - <<: *one
+        template: charts/observability-platform-api/templates/basicauth/routes.yaml
+      - <<: *https
+        template: charts/observability-platform-api/templates/basicauth/routes.yaml
