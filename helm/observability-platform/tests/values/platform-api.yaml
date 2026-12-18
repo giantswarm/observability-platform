@@ -1,0 +1,16 @@
+# The external API on: a domain, one OIDC issuer, and basic auth for the read routes.
+global:
+  domain: example.com
+observabilityPlatformApi:
+  enabled: true
+observability-platform-api:
+  auth:
+    jwt:
+      providers:
+        - name: my-issuer
+          issuer: https://issuer.example.com
+          remoteJWKS:
+            uri: https://issuer.example.com/keys
+  basicAuth:
+    enabled: true
+    hostname: basic.example.com

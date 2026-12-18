@@ -1,0 +1,98 @@
+# The external API guards in templates/check-platform-api.yaml. The routes the API renders
+# are in platform_api_routes_test.yaml.
+suite: observability platform api
+templates:
+  - templates/check-platform-api.yaml
+values:
+  - values/s3-compatible.yaml
+  - values/platform-api.yaml
+release:
+  name: obs
+  namespace: monitoring
+# A test's `capabilities` add to the suite's, so each test lists its own: the last two
+# cases leave one API out.
+#
+# helm-unittest matches `errorPattern` against the text after the first line break of the
+# error. The two guards whose messages span lines are matched on their closing `Set:` snippet.
+tests:
+
+  - it: renders nothing while the API is off
+    set:
+      observabilityPlatformApi.enabled: false
+      global.domain: ""
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: passes with a domain, an issuer and the Gateway API installed
+    capabilities: &gateway
+      apiVersions:
+        - gateway.networking.k8s.io/v1/HTTPRoute
+        - gateway.envoyproxy.io/v1alpha1/SecurityPolicy
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: fails without global.domain
+    capabilities: *gateway
+    set:
+      global.domain: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: 'observabilityPlatformApi\.enabled is true but global\.domain is empty'
+
+  - it: fails without a JWT provider
+    capabilities: *gateway
+    set:
+      observability-platform-api.auth.jwt.providers: []
+    asserts:
+      - failedTemplate:
+          errorPattern: 'observability-platform-api\.auth\.jwt\.providers is empty'
+
+  - it: fails when the Tempo route is on and Tempo is off
+    capabilities: *gateway
+    set:
+      tempo.enabled: false
+    asserts:
+      - failedTemplate:
+          errorPattern: 'observability-platform-api\.tempo\.enabled is true but tempo\.enabled is false'
+
+  - it: fails when the Loki route is on and Loki is off
+    capabilities: *gateway
+    set:
+      loki.enabled: false
+    asserts:
+      - failedTemplate:
+          errorPattern: 'loki:\s+enabled: false'
+
+  - it: fails when the Mimir route is on and Mimir is off
+    capabilities: *gateway
+    set:
+      mimir.enabled: false
+    asserts:
+      - failedTemplate:
+          errorPattern: 'mimir:\s+enabled: false'
+
+  - it: fails when a route namespace differs from the release namespace
+    capabilities: *gateway
+    set:
+      observability-platform-api.loki.namespace: loki
+    asserts:
+      - failedTemplate:
+          errorPattern: 'loki:\s+namespace: monitoring'
+
+  - it: fails when the cluster serves no HTTPRoute
+    capabilities:
+      apiVersions:
+        - gateway.envoyproxy.io/v1alpha1/SecurityPolicy
+    asserts:
+      - failedTemplate:
+          errorPattern: 'the cluster serves no gateway\.networking\.k8s\.io/v1/HTTPRoute\. Install Envoy Gateway first'
+
+  - it: fails when the cluster serves no SecurityPolicy
+    capabilities:
+      apiVersions:
+        - gateway.networking.k8s.io/v1/HTTPRoute
+    asserts:
+      - failedTemplate:
+          errorPattern: 'the cluster serves no gateway\.envoyproxy\.io/v1alpha1/SecurityPolicy\. Install Envoy Gateway first'
