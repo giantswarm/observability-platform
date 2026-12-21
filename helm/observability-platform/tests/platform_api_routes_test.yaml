@@ -2,6 +2,10 @@
 # subchart renders every route group: Loki, Mimir and Tempo, and the basic-auth routes of
 # Mimir and Loki. Each parentRef names the https listener, so no token or telemetry reaches
 # a plain HTTP listener on the same Gateway.
+#
+# The suite has no `templates:` key, so it renders the whole chart, and `documentSelector`
+# picks every HTTPRoute and GRPCRoute out of it: a route template added later is covered
+# without being listed here.
 suite: observability platform api routes
 values:
   - values/s3-compatible.yaml
@@ -12,64 +16,48 @@ release:
 capabilities:
   apiVersions:
     - gateway.networking.k8s.io/v1/HTTPRoute
+    - gateway.networking.k8s.io/v1/GRPCRoute
     - gateway.envoyproxy.io/v1alpha1/SecurityPolicy
 tests:
 
-  - it: attaches the Loki routes to the https listener only
+  # `documentSelector` cases fail with "document not found" when nothing matches, but they
+  # pass as long as any one route of that kind renders. These two cases pin that the
+  # basic-auth and Tempo gRPC templates each render their 2 routes. `hasDocuments` counts
+  # per template, so they name the templates.
+  - it: renders the 2 basic-auth HTTPRoutes of Mimir and Loki
     asserts:
-      - &one
-        lengthEqual:
+      - hasDocuments:
+          count: 2
+        template: charts/observability-platform-api/templates/basicauth/routes.yaml
+
+  - it: renders the 2 Tempo GRPCRoutes
+    asserts:
+      - hasDocuments:
+          count: 2
+        template: charts/observability-platform-api/templates/tempo/route-grpc.yaml
+
+  - it: attaches every HTTPRoute to the https listener only
+    documentSelector:
+      path: kind
+      value: HTTPRoute
+      matchMany: true
+    asserts:
+      - lengthEqual:
           path: spec.parentRefs
           count: 1
-        template: charts/observability-platform-api/templates/loki/route-read.yaml
-      - &https
-        equal:
+      - equal:
           path: spec.parentRefs[0].sectionName
           value: https
-        template: charts/observability-platform-api/templates/loki/route-read.yaml
-      - <<: *one
-        template: charts/observability-platform-api/templates/loki/route-write.yaml
-      - <<: *https
-        template: charts/observability-platform-api/templates/loki/route-write.yaml
 
-  - it: attaches the Mimir routes to the https listener only
+  - it: attaches every GRPCRoute to the https listener only
+    documentSelector:
+      path: kind
+      value: GRPCRoute
+      matchMany: true
     asserts:
-      - <<: *one
-        template: charts/observability-platform-api/templates/mimir/route-read.yaml
-      - <<: *https
-        template: charts/observability-platform-api/templates/mimir/route-read.yaml
-      - <<: *one
-        template: charts/observability-platform-api/templates/mimir/route-write.yaml
-      - <<: *https
-        template: charts/observability-platform-api/templates/mimir/route-write.yaml
-
-  - it: attaches the Tempo HTTP routes to the https listener only
-    asserts:
-      - <<: *one
-        template: charts/observability-platform-api/templates/tempo/route-read.yaml
-      - <<: *https
-        template: charts/observability-platform-api/templates/tempo/route-read.yaml
-      - <<: *one
-        template: charts/observability-platform-api/templates/tempo/route-write.yaml
-      - <<: *https
-        template: charts/observability-platform-api/templates/tempo/route-write.yaml
-
-  - it: attaches the Tempo GRPCRoutes to the https listener only
-    asserts:
-      - hasDocuments:
-          count: 2
-        template: charts/observability-platform-api/templates/tempo/route-grpc.yaml
-      - <<: *one
-        template: charts/observability-platform-api/templates/tempo/route-grpc.yaml
-      - <<: *https
-        template: charts/observability-platform-api/templates/tempo/route-grpc.yaml
-
-  - it: attaches the basic-auth routes of Mimir and Loki to the https listener only
-    asserts:
-      - hasDocuments:
-          count: 2
-        template: charts/observability-platform-api/templates/basicauth/routes.yaml
-      - <<: *one
-        template: charts/observability-platform-api/templates/basicauth/routes.yaml
-      - <<: *https
-        template: charts/observability-platform-api/templates/basicauth/routes.yaml
+      - lengthEqual:
+          path: spec.parentRefs
+          count: 1
+      - equal:
+          path: spec.parentRefs[0].sectionName
+          value: https

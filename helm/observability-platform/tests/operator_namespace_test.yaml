@@ -39,12 +39,3 @@ tests:
     asserts:
       - hasDocuments:
           count: 0
-
-  - it: renders the whole chart in the default namespace with the operator disabled
-    templates: []
-    release:
-      namespace: default
-    set:
-      observabilityOperator.enabled: false
-    asserts:
-      - notFailedTemplate: {}

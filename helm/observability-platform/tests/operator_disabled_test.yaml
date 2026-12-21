@@ -1,0 +1,17 @@
+# With the operator disabled the chart renders in any namespace. This suite has no
+# `templates:` key, so helm-unittest renders the whole chart and any template that fails
+# fails the case. (`templates: []` on a test falls back to the suite's own list.) The
+# namespace guard alone is covered in operator_namespace_test.yaml.
+suite: operator disabled, whole chart
+values:
+  - values/s3-compatible.yaml
+release:
+  name: obs
+  namespace: default
+set:
+  observabilityOperator.enabled: false
+tests:
+
+  - it: renders the whole chart in the default namespace
+    asserts:
+      - notFailedTemplate: {}
