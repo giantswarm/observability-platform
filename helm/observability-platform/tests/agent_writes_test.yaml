@@ -1,0 +1,419 @@
+# The agent write route guards in templates/check-agent-writes.yaml. The template creates
+# nothing, so a passing case renders no documents and a failing one names the first enabled
+# route in its message. The operator is on by default and the domain is empty by default.
+suite: agent write route guards
+templates:
+  - templates/check-agent-writes.yaml
+values:
+  - values/s3-compatible.yaml
+release:
+  name: obs
+  namespace: monitoring
+# A test's `capabilities` add to the suite's, so each test lists its own. The anchors are
+# the APIs every route needs, and the same plus GRPCRoute for the Tempo gRPC route.
+tests:
+
+  - it: renders nothing while no write route is on, whatever the operator, domain and APIs
+    set:
+      observabilityOperator.enabled: false
+      global.domain: ""
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: ignores a route whose component is disabled
+    set:
+      observabilityOperator.enabled: false
+      global.domain: ""
+      mimir.enabled: false
+      mimir.routes.gateway.enabled: true
+      loki.enabled: false
+      loki.gatewayRoute.enabled: true
+      tempo.enabled: false
+      tempo.routes.https.enabled: true
+      tempo.routes.grpc.enabled: true
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: "mimir.routes.gateway: renders with a domain, the operator and the Gateway API"
+    capabilities: &http
+      apiVersions:
+        - gateway.networking.k8s.io/v1/HTTPRoute
+        - gateway.envoyproxy.io/v1alpha1/SecurityPolicy
+        - gateway.envoyproxy.io/v1alpha1/HTTPRouteFilter
+        - gateway.envoyproxy.io/v1alpha1/BackendTrafficPolicy
+    set:
+      global.domain: example.com
+      mimir.routes.gateway.enabled: true
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: "mimir.routes.gateway: fails when the operator is off"
+    capabilities: *http
+    set:
+      global.domain: example.com
+      observabilityOperator.enabled: false
+      mimir.routes.gateway.enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: 'mimir\.routes\.gateway\.enabled is true but observabilityOperator\.enabled is false'
+
+  - it: "mimir.routes.gateway: fails without global.domain"
+    capabilities: *http
+    set:
+      mimir.routes.gateway.enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: 'mimir\.routes\.gateway\.enabled is true but global\.domain is empty'
+
+  - it: "mimir.routes.gateway: fails when the cluster serves no HTTPRoute"
+    capabilities:
+      apiVersions:
+        - gateway.envoyproxy.io/v1alpha1/SecurityPolicy
+        - gateway.envoyproxy.io/v1alpha1/HTTPRouteFilter
+        - gateway.envoyproxy.io/v1alpha1/BackendTrafficPolicy
+    set:
+      global.domain: example.com
+      mimir.routes.gateway.enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: 'mimir\.routes\.gateway\.enabled is true but the cluster serves no gateway\.networking\.k8s\.io/v1/HTTPRoute'
+
+  - it: "mimir.routes.gateway: fails when the cluster serves no SecurityPolicy"
+    capabilities:
+      apiVersions:
+        - gateway.networking.k8s.io/v1/HTTPRoute
+        - gateway.envoyproxy.io/v1alpha1/HTTPRouteFilter
+        - gateway.envoyproxy.io/v1alpha1/BackendTrafficPolicy
+    set:
+      global.domain: example.com
+      mimir.routes.gateway.enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: 'mimir\.routes\.gateway\.enabled is true but the cluster serves no gateway\.envoyproxy\.io/v1alpha1/SecurityPolicy'
+
+  - it: "mimir.routes.gateway: fails when the cluster serves no HTTPRouteFilter"
+    capabilities:
+      apiVersions:
+        - gateway.networking.k8s.io/v1/HTTPRoute
+        - gateway.envoyproxy.io/v1alpha1/SecurityPolicy
+        - gateway.envoyproxy.io/v1alpha1/BackendTrafficPolicy
+    set:
+      global.domain: example.com
+      mimir.routes.gateway.enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: 'mimir\.routes\.gateway\.enabled is true but the cluster serves no gateway\.envoyproxy\.io/v1alpha1/HTTPRouteFilter'
+
+  - it: "mimir.routes.gateway: fails when the cluster serves no BackendTrafficPolicy"
+    capabilities:
+      apiVersions:
+        - gateway.networking.k8s.io/v1/HTTPRoute
+        - gateway.envoyproxy.io/v1alpha1/SecurityPolicy
+        - gateway.envoyproxy.io/v1alpha1/HTTPRouteFilter
+    set:
+      global.domain: example.com
+      mimir.routes.gateway.enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: 'mimir\.routes\.gateway\.enabled is true but the cluster serves no gateway\.envoyproxy\.io/v1alpha1/BackendTrafficPolicy'
+
+  - it: "loki.gatewayRoute: renders with a domain, the operator and the Gateway API"
+    capabilities: *http
+    set:
+      global.domain: example.com
+      loki.gatewayRoute.enabled: true
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: "loki.gatewayRoute: fails when the operator is off"
+    capabilities: *http
+    set:
+      global.domain: example.com
+      observabilityOperator.enabled: false
+      loki.gatewayRoute.enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: 'loki\.gatewayRoute\.enabled is true but observabilityOperator\.enabled is false'
+
+  - it: "loki.gatewayRoute: fails without global.domain"
+    capabilities: *http
+    set:
+      loki.gatewayRoute.enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: 'loki\.gatewayRoute\.enabled is true but global\.domain is empty'
+
+  - it: "loki.gatewayRoute: fails when the cluster serves no HTTPRoute"
+    capabilities:
+      apiVersions:
+        - gateway.envoyproxy.io/v1alpha1/SecurityPolicy
+        - gateway.envoyproxy.io/v1alpha1/HTTPRouteFilter
+        - gateway.envoyproxy.io/v1alpha1/BackendTrafficPolicy
+    set:
+      global.domain: example.com
+      loki.gatewayRoute.enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: 'loki\.gatewayRoute\.enabled is true but the cluster serves no gateway\.networking\.k8s\.io/v1/HTTPRoute'
+
+  - it: "loki.gatewayRoute: fails when the cluster serves no SecurityPolicy"
+    capabilities:
+      apiVersions:
+        - gateway.networking.k8s.io/v1/HTTPRoute
+        - gateway.envoyproxy.io/v1alpha1/HTTPRouteFilter
+        - gateway.envoyproxy.io/v1alpha1/BackendTrafficPolicy
+    set:
+      global.domain: example.com
+      loki.gatewayRoute.enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: 'loki\.gatewayRoute\.enabled is true but the cluster serves no gateway\.envoyproxy\.io/v1alpha1/SecurityPolicy'
+
+  - it: "loki.gatewayRoute: fails when the cluster serves no HTTPRouteFilter"
+    capabilities:
+      apiVersions:
+        - gateway.networking.k8s.io/v1/HTTPRoute
+        - gateway.envoyproxy.io/v1alpha1/SecurityPolicy
+        - gateway.envoyproxy.io/v1alpha1/BackendTrafficPolicy
+    set:
+      global.domain: example.com
+      loki.gatewayRoute.enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: 'loki\.gatewayRoute\.enabled is true but the cluster serves no gateway\.envoyproxy\.io/v1alpha1/HTTPRouteFilter'
+
+  - it: "loki.gatewayRoute: fails when the cluster serves no BackendTrafficPolicy"
+    capabilities:
+      apiVersions:
+        - gateway.networking.k8s.io/v1/HTTPRoute
+        - gateway.envoyproxy.io/v1alpha1/SecurityPolicy
+        - gateway.envoyproxy.io/v1alpha1/HTTPRouteFilter
+    set:
+      global.domain: example.com
+      loki.gatewayRoute.enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: 'loki\.gatewayRoute\.enabled is true but the cluster serves no gateway\.envoyproxy\.io/v1alpha1/BackendTrafficPolicy'
+
+  - it: "tempo.routes.https: renders with a domain, the operator and the Gateway API"
+    capabilities: *http
+    set:
+      global.domain: example.com
+      tempo.routes.https.enabled: true
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: "tempo.routes.https: fails when the operator is off"
+    capabilities: *http
+    set:
+      global.domain: example.com
+      observabilityOperator.enabled: false
+      tempo.routes.https.enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: 'tempo\.routes\.https\.enabled is true but observabilityOperator\.enabled is false'
+
+  - it: "tempo.routes.https: fails without global.domain"
+    capabilities: *http
+    set:
+      tempo.routes.https.enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: 'tempo\.routes\.https\.enabled is true but global\.domain is empty'
+
+  - it: "tempo.routes.https: fails when the cluster serves no HTTPRoute"
+    capabilities:
+      apiVersions:
+        - gateway.envoyproxy.io/v1alpha1/SecurityPolicy
+        - gateway.envoyproxy.io/v1alpha1/HTTPRouteFilter
+        - gateway.envoyproxy.io/v1alpha1/BackendTrafficPolicy
+    set:
+      global.domain: example.com
+      tempo.routes.https.enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: 'tempo\.routes\.https\.enabled is true but the cluster serves no gateway\.networking\.k8s\.io/v1/HTTPRoute'
+
+  - it: "tempo.routes.https: fails when the cluster serves no SecurityPolicy"
+    capabilities:
+      apiVersions:
+        - gateway.networking.k8s.io/v1/HTTPRoute
+        - gateway.envoyproxy.io/v1alpha1/HTTPRouteFilter
+        - gateway.envoyproxy.io/v1alpha1/BackendTrafficPolicy
+    set:
+      global.domain: example.com
+      tempo.routes.https.enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: 'tempo\.routes\.https\.enabled is true but the cluster serves no gateway\.envoyproxy\.io/v1alpha1/SecurityPolicy'
+
+  - it: "tempo.routes.https: fails when the cluster serves no HTTPRouteFilter"
+    capabilities:
+      apiVersions:
+        - gateway.networking.k8s.io/v1/HTTPRoute
+        - gateway.envoyproxy.io/v1alpha1/SecurityPolicy
+        - gateway.envoyproxy.io/v1alpha1/BackendTrafficPolicy
+    set:
+      global.domain: example.com
+      tempo.routes.https.enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: 'tempo\.routes\.https\.enabled is true but the cluster serves no gateway\.envoyproxy\.io/v1alpha1/HTTPRouteFilter'
+
+  - it: "tempo.routes.https: fails when the cluster serves no BackendTrafficPolicy"
+    capabilities:
+      apiVersions:
+        - gateway.networking.k8s.io/v1/HTTPRoute
+        - gateway.envoyproxy.io/v1alpha1/SecurityPolicy
+        - gateway.envoyproxy.io/v1alpha1/HTTPRouteFilter
+    set:
+      global.domain: example.com
+      tempo.routes.https.enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: 'tempo\.routes\.https\.enabled is true but the cluster serves no gateway\.envoyproxy\.io/v1alpha1/BackendTrafficPolicy'
+
+  - it: "tempo.routes.grpc: renders with a domain, the operator and the Gateway API"
+    capabilities: &grpc
+      apiVersions:
+        - gateway.networking.k8s.io/v1/HTTPRoute
+        - gateway.networking.k8s.io/v1/GRPCRoute
+        - gateway.envoyproxy.io/v1alpha1/SecurityPolicy
+        - gateway.envoyproxy.io/v1alpha1/HTTPRouteFilter
+        - gateway.envoyproxy.io/v1alpha1/BackendTrafficPolicy
+    set:
+      global.domain: example.com
+      tempo.routes.grpc.enabled: true
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: "tempo.routes.grpc: fails when the operator is off"
+    capabilities: *grpc
+    set:
+      global.domain: example.com
+      observabilityOperator.enabled: false
+      tempo.routes.grpc.enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: 'tempo\.routes\.grpc\.enabled is true but observabilityOperator\.enabled is false'
+
+  - it: "tempo.routes.grpc: fails without global.domain"
+    capabilities: *grpc
+    set:
+      tempo.routes.grpc.enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: 'tempo\.routes\.grpc\.enabled is true but global\.domain is empty'
+
+  - it: "tempo.routes.grpc: fails when the cluster serves no HTTPRoute"
+    capabilities:
+      apiVersions:
+        - gateway.envoyproxy.io/v1alpha1/SecurityPolicy
+        - gateway.envoyproxy.io/v1alpha1/HTTPRouteFilter
+        - gateway.envoyproxy.io/v1alpha1/BackendTrafficPolicy
+        - gateway.networking.k8s.io/v1/GRPCRoute
+    set:
+      global.domain: example.com
+      tempo.routes.grpc.enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: 'tempo\.routes\.grpc\.enabled is true but the cluster serves no gateway\.networking\.k8s\.io/v1/HTTPRoute'
+
+  - it: "tempo.routes.grpc: fails when the cluster serves no SecurityPolicy"
+    capabilities:
+      apiVersions:
+        - gateway.networking.k8s.io/v1/HTTPRoute
+        - gateway.envoyproxy.io/v1alpha1/HTTPRouteFilter
+        - gateway.envoyproxy.io/v1alpha1/BackendTrafficPolicy
+        - gateway.networking.k8s.io/v1/GRPCRoute
+    set:
+      global.domain: example.com
+      tempo.routes.grpc.enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: 'tempo\.routes\.grpc\.enabled is true but the cluster serves no gateway\.envoyproxy\.io/v1alpha1/SecurityPolicy'
+
+  - it: "tempo.routes.grpc: fails when the cluster serves no HTTPRouteFilter"
+    capabilities:
+      apiVersions:
+        - gateway.networking.k8s.io/v1/HTTPRoute
+        - gateway.envoyproxy.io/v1alpha1/SecurityPolicy
+        - gateway.envoyproxy.io/v1alpha1/BackendTrafficPolicy
+        - gateway.networking.k8s.io/v1/GRPCRoute
+    set:
+      global.domain: example.com
+      tempo.routes.grpc.enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: 'tempo\.routes\.grpc\.enabled is true but the cluster serves no gateway\.envoyproxy\.io/v1alpha1/HTTPRouteFilter'
+
+  - it: "tempo.routes.grpc: fails when the cluster serves no BackendTrafficPolicy"
+    capabilities:
+      apiVersions:
+        - gateway.networking.k8s.io/v1/HTTPRoute
+        - gateway.envoyproxy.io/v1alpha1/SecurityPolicy
+        - gateway.envoyproxy.io/v1alpha1/HTTPRouteFilter
+        - gateway.networking.k8s.io/v1/GRPCRoute
+    set:
+      global.domain: example.com
+      tempo.routes.grpc.enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: 'tempo\.routes\.grpc\.enabled is true but the cluster serves no gateway\.envoyproxy\.io/v1alpha1/BackendTrafficPolicy'
+
+  - it: "tempo.routes.grpc: fails when the cluster serves no GRPCRoute"
+    capabilities:
+      apiVersions:
+        - gateway.networking.k8s.io/v1/HTTPRoute
+        - gateway.envoyproxy.io/v1alpha1/SecurityPolicy
+        - gateway.envoyproxy.io/v1alpha1/HTTPRouteFilter
+        - gateway.envoyproxy.io/v1alpha1/BackendTrafficPolicy
+    set:
+      global.domain: example.com
+      tempo.routes.grpc.enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: 'tempo\.routes\.grpc\.enabled is true but the cluster serves no gateway\.networking\.k8s\.io/v1/GRPCRoute'
+
+  - it: names the first enabled route when several are on and the operator is off
+    capabilities: *http
+    set:
+      global.domain: example.com
+      observabilityOperator.enabled: false
+      loki.gatewayRoute.enabled: true
+      tempo.routes.https.enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: 'loki\.gatewayRoute\.enabled is true but observabilityOperator\.enabled is false'
+
+  # Only the gRPC route needs GRPCRoute: the other three, Tempo HTTPS among them, render
+  # without it in the API versions (the `http` capabilities above carry none).
+  - it: passes with every route on and the full Gateway API
+    capabilities: *grpc
+    set:
+      global.domain: example.com
+      mimir.routes.gateway.enabled: true
+      loki.gatewayRoute.enabled: true
+      tempo.routes.https.enabled: true
+      tempo.routes.grpc.enabled: true
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: fails with every route on and no GRPCRoute, because the Tempo gRPC route needs it
+    capabilities: *http
+    set:
+      global.domain: example.com
+      mimir.routes.gateway.enabled: true
+      loki.gatewayRoute.enabled: true
+      tempo.routes.https.enabled: true
+      tempo.routes.grpc.enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: 'gateway\.networking\.k8s\.io/v1/GRPCRoute'
