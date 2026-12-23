@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Deploy Grafana Alloy from a sample that sends its own metrics, logs and traces to the platform.
+- Add a runbook for the MimirComponentDown alert, and an index of the platform's alerts in `operations/`.
 
 ### Changed
 

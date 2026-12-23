@@ -93,6 +93,7 @@ Follow the [Installation guide](docs/INSTALL.md).
 | [Agent credentials](docs/AGENT_CREDENTIALS.md) | Credentials for agents that push metrics, logs and traces |
 | [Alloy](docs/ALLOY.md) | A sample Alloy deployment that sends its own metrics, logs and traces |
 | [Alerting](docs/ALERTING.md) | The default Alertmanager config and how to provide your own |
+| [Operations](operations/README.md) | Alerts on the platform's own components and their runbooks |
 | [Dashboards](docs/DASHBOARDS.md) | The curated dashboards, choosing them, and adding your own |
 
 ## Contributing
