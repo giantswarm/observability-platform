@@ -1,0 +1,55 @@
+# Values for the Giant Swarm Alloy chart,
+# oci://gsoci.azurecr.io/charts/giantswarm/alloy. See docs/ALLOY.md.
+#
+# The chart wraps the upstream grafana/alloy chart under the key `alloy`, and
+# pulls its images from gsoci.azurecr.io.
+#
+# Replace the placeholders under `alloy.alloy.extraEnv`:
+#   CLUSTER          a name for the cluster Alloy runs in
+#   TENANT           the tenant to write to
+#   METRICS_URL      Mimir's remote-write URL
+#   LOGS_URL         Loki's push URL
+#   TRACES_ENDPOINT  Tempo's OTLP/gRPC host and port
+#
+# `alloy.alloy.envFrom` loads the Secrets of agentcredentials.yaml, with a
+# prefix per backend.
+
+# The chart's defaults target Giant Swarm clusters. These values run on any
+# Kubernetes cluster: a Kubernetes NetworkPolicy, no Kyverno PolicyException,
+# no ServiceMonitor, since config.alloy scrapes Alloy itself, and no CRDs,
+# since config.alloy uses none and the cluster may already serve other
+# versions of them.
+networkPolicy:
+  flavor: kubernetes
+kyvernoPolicyExceptions:
+  enabled: false
+alloy:
+  crds:
+    create: false
+  controller:
+    # One Alloy instance is enough to monitor itself.
+    type: deployment
+  serviceMonitor:
+    enabled: false
+  alloy:
+    extraEnv:
+    - name: CLUSTER
+      value: my-cluster
+    - name: TENANT
+      value: <tenant>
+    - name: METRICS_URL
+      value: https://mimir.example.com/api/v1/push
+    - name: LOGS_URL
+      value: https://write.loki.example.com/loki/api/v1/push
+    - name: TRACES_ENDPOINT
+      value: tempo.example.com:443
+    envFrom:
+    - prefix: METRICS_
+      secretRef:
+        name: alloy-metrics
+    - prefix: LOGS_
+      secretRef:
+        name: alloy-logs
+    - prefix: TRACES_
+      secretRef:
+        name: alloy-traces

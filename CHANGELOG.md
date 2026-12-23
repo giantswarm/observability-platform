@@ -9,11 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Deploy Grafana Alloy from a sample that sends its own metrics, logs and traces to the platform.
 - Add a runbook for the MimirComponentDown alert, and an index of the platform's alerts in `operations/`.
 
 ### Changed
 
 - Team Moose now owns this repository.
+- Document how to delete old Grafana backups after a restore and how to find why backups fail.
 
 ## [0.3.0] - 2026-12-09
 

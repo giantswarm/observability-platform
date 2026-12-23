@@ -1,0 +1,63 @@
+# With the external API on, plus Tempo and basic auth, the observability-platform-api
+# subchart renders every route group: Loki, Mimir and Tempo, and the basic-auth routes of
+# Mimir and Loki. Each parentRef names the https listener, so no token or telemetry reaches
+# a plain HTTP listener on the same Gateway.
+#
+# The suite has no `templates:` key, so it renders the whole chart, and `documentSelector`
+# picks every HTTPRoute and GRPCRoute out of it: a route template added later is covered
+# without being listed here.
+suite: observability platform api routes
+values:
+  - values/s3-compatible.yaml
+  - values/platform-api.yaml
+release:
+  name: obs
+  namespace: monitoring
+capabilities:
+  apiVersions:
+    - gateway.networking.k8s.io/v1/HTTPRoute
+    - gateway.networking.k8s.io/v1/GRPCRoute
+    - gateway.envoyproxy.io/v1alpha1/SecurityPolicy
+tests:
+
+  # `documentSelector` cases fail with "document not found" when nothing matches, but they
+  # pass as long as any one route of that kind renders. These two cases pin that the
+  # basic-auth and Tempo gRPC templates each render their 2 routes. `hasDocuments` counts
+  # per template, so they name the templates.
+  - it: renders the 2 basic-auth HTTPRoutes of Mimir and Loki
+    asserts:
+      - hasDocuments:
+          count: 2
+        template: charts/observability-platform-api/templates/basicauth/routes.yaml
+
+  - it: renders the 2 Tempo GRPCRoutes
+    asserts:
+      - hasDocuments:
+          count: 2
+        template: charts/observability-platform-api/templates/tempo/route-grpc.yaml
+
+  - it: attaches every HTTPRoute to the https listener only
+    documentSelector:
+      path: kind
+      value: HTTPRoute
+      matchMany: true
+    asserts:
+      - lengthEqual:
+          path: spec.parentRefs
+          count: 1
+      - equal:
+          path: spec.parentRefs[0].sectionName
+          value: https
+
+  - it: attaches every GRPCRoute to the https listener only
+    documentSelector:
+      path: kind
+      value: GRPCRoute
+      matchMany: true
+    asserts:
+      - lengthEqual:
+          path: spec.parentRefs
+          count: 1
+      - equal:
+          path: spec.parentRefs[0].sectionName
+          value: https

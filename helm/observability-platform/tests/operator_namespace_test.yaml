@@ -1,0 +1,41 @@
+# The namespace guard: an observability-operator release only recovers a recreated Grafana
+# pod in `monitoring`, so while one manages this Grafana the release must install there.
+suite: operator namespace guard
+templates:
+  - templates/check-operator-namespace.yaml
+values:
+  - values/s3-compatible.yaml
+release:
+  name: obs
+  namespace: monitoring
+tests:
+
+  # helm-unittest matches `errorPattern` against the text after the first line break of the
+  # error, and this guard's message ends there, so its text cannot be matched. The template
+  # holds this one guard, so a failure is this guard's.
+
+  - it: fails when the operator is enabled and the release is not in monitoring
+    release:
+      namespace: observability
+    asserts:
+      - failedTemplate: {}
+
+  - it: fails by default, because the operator is enabled by default
+    release:
+      namespace: default
+    asserts:
+      - failedTemplate: {}
+
+  - it: passes in monitoring while the operator is enabled
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: passes in any namespace with the operator disabled
+    release:
+      namespace: observability
+    set:
+      observabilityOperator.enabled: false
+    asserts:
+      - hasDocuments:
+          count: 0
