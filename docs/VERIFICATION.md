@@ -16,7 +16,7 @@ A pytest marker selects a set of checks. `make verify` selects `smoke` and `veri
 
 | Marker | Checks | Purpose | Default |
 | --- | --- | --- | --- |
-| `smoke` | 12 | Proves that the platform is up: workloads ready, Grafana up on PostgreSQL, one write and read per signal | yes |
+| `smoke` | 31 | Proves that the platform is up: workloads ready, Grafana up on PostgreSQL, one write and read per signal, AgentCredentials on the external API's Basic Auth hostname | yes |
 | `verify` | 50 | Proves that the platform works: health, rejections, AgentCredentials, Grafana, rulers | yes |
 | `slow` | 3 | Proves that Mimir, Loki and Tempo serve reads from the object store | no |
 | `disruptive` | 1 | Proves that a Grafana dashboard survives a restart of Grafana | no |
@@ -30,7 +30,7 @@ What each marker checks:
 | External API: one write and read per signal | yes | | | |
 | External API: rejections | no token | garbage token, no tenant, AgentCredential | | |
 | AgentCredentials, agent hosts | `logs` | `metrics`, `traces`, rejections | | |
-| AgentCredentials, external API's Basic Auth hostname | | one write per signal, OTLP/gRPC, rejections | | |
+| AgentCredentials, external API's Basic Auth hostname | one write per signal, OTLP/gRPC, rejections | one write per signal, OTLP/gRPC, rejections | | |
 | Grafana | health, login, PostgreSQL | datasources, queries, wrong password | | dashboard after a restart |
 | Rulers | | yes | | |
 | Reads from the object store | | | yes | |
@@ -297,6 +297,7 @@ checks the cluster, with a 10 s request timeout and a 30 s timeout.
 | `test_read_metric`, `test_read_log`, `test_read_trace` | The external API returns each write. | Prometheus query and Loki range query on the run's `job`, Tempo trace by id |
 | `test_auth_read_no_token` | The external API rejects a read without a token. | `401` |
 | `test_agent_credential_write_log` | The run's `logs` AgentCredential pushes to the Loki agent host, and the Mimir agent host rejects it. | Push, read back through the API, `401` on Mimir |
+| `test_basicauth_*` | The external API's AgentCredential write routes. | See [`verify`](#verify): these checks carry both markers, so CI's kind job, which runs `smoke` only, runs them. |
 
 ### `verify`
 

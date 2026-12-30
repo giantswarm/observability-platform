@@ -281,7 +281,8 @@ def test_agent_credential_write_trace(api, token, agent_data):
 # == Writes with the run's AgentCredentials on the external API's Basic Auth hostname
 #
 # The API serves its write paths there, checked against each backend's AgentCredentials.
-# The tests skip when the release renders no Basic Auth route.
+# The tests skip when the release renders no Basic Auth route. They are also `smoke`, so
+# the kind job of CI, which runs `smoke` only, runs them.
 
 
 @pytest.fixture(scope="module")
@@ -300,6 +301,7 @@ def basicauth_data(basicauth, agent_credentials) -> None:
         retry(120, lambda: basicauth.request("POST", path, headers={"X-Scope-OrgID": TENANT}, auth=credential, json=body).raise_for_status())
 
 
+@pytest.mark.smoke
 @pytest.mark.parametrize("backend", BASICAUTH_READS)
 def test_basicauth_write(api, token, basicauth_data, backend):
     """The write through the Basic Auth hostname reads back through the JWT hostname."""
@@ -307,12 +309,14 @@ def test_basicauth_write(api, token, basicauth_data, backend):
     read(api, token, path, expected, params=params)
 
 
+@pytest.mark.smoke
 @pytest.mark.parametrize("backend", BASICAUTH_WRITES)
 def test_basicauth_rejects_no_credential(basicauth, basicauth_data, backend):
     response = basicauth.request("POST", BASICAUTH_WRITES[backend], headers={"X-Scope-OrgID": TENANT}, json={})
     assert response.status_code == 401, response.text
 
 
+@pytest.mark.smoke
 @pytest.mark.parametrize(
     ("backend", "other"),
     [(backend, other) for backend in BASICAUTH_WRITES for other in BASICAUTH_WRITES if other != backend],
@@ -323,12 +327,14 @@ def test_basicauth_rejects_other_backends_credential(basicauth, agent_credential
     assert response.status_code == 401, response.text
 
 
+@pytest.mark.smoke
 @pytest.mark.parametrize("backend", BASICAUTH_WRITES)
 def test_basicauth_rejects_no_tenant(basicauth, agent_credentials, basicauth_data, backend):
     response = basicauth.request("POST", BASICAUTH_WRITES[backend], auth=agent_credentials[backend], json={})
     assert response.status_code == 401, response.text
 
 
+@pytest.mark.smoke
 @pytest.mark.parametrize("signal", API_READS)
 def test_basicauth_rejects_agent_credential_reads(basicauth, agent_credentials, basicauth_data, signal):
     """An AgentCredential reads nothing on the Basic Auth hostname. Where the API serves
@@ -339,6 +345,7 @@ def test_basicauth_rejects_agent_credential_reads(basicauth, agent_credentials, 
     assert response.status_code in (401, 404), response.text
 
 
+@pytest.mark.smoke
 def test_basicauth_grpc_export(basicauth, agent_credentials, basicauth_data):
     """The OTLP/gRPC trace export reaches Tempo with the traces credential only.
 
