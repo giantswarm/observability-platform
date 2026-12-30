@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Deploy Grafana Alloy from a sample that sends its own metrics, logs and traces to the platform.
-- Let agents push to the external API with AgentCredentials on `observability-basicauth.<domain>`, with or without an OIDC issuer (`observability-platform-api.basicAuth.agentCredential`, off by default). The local setup turns it on.
+- Let observability agents (ex: Alloy, fluentbit...) push to the external API with AgentCredentials on `observability-basicauth.<domain>`, with or without an OIDC issuer. The local setup turns it on.
 
 ### Changed
 
