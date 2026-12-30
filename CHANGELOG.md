@@ -10,11 +10,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Deploy Grafana Alloy from a sample that sends its own metrics, logs and traces to the platform.
+- Let observability agents (ex: Alloy, fluentbit...) push to the external API with AgentCredentials on `observability-basicauth.<domain>`, with or without an OIDC issuer. The local setup turns it on.
 
 ### Changed
 
 - Team Moose now owns this repository.
 - Document how to delete old Grafana backups after a restore and how to find why backups fail.
+- Update observability-platform-api to 0.7.0. Its Basic Auth routes no longer forward the `Authorization` header to Mimir and Loki.
+- Default `observability-platform-api.basicAuth.hostname` to `observability-basicauth.<domain>`: a release with `basicAuth.enabled` and no hostname rendered no Basic Auth route before, and now renders the read routes.
 
 ## [0.3.0] - 2026-12-09
 

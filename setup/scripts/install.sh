@@ -283,7 +283,7 @@ fi
 # Grafana's route, the agent write routes and the external API need Envoy Gateway.
 if ! has_crd securitypolicies.gateway.envoyproxy.io; then
   echo "note: the cluster serves no Envoy Gateway CRDs. Grafana's route, the agent write" \
-    "routes and the external API stay off." >&2
+    "routes and the external API, with its AgentCredential write routes, stay off." >&2
   OVERRIDES+=(--set grafana.grafana.route.main.enabled=false
     --set mimir.routes.gateway.enabled=false --set loki.gatewayRoute.enabled=false
     --set tempo.routes.https.enabled=false --set tempo.routes.grpc.enabled=false
@@ -293,7 +293,8 @@ elif ! enabled DEPLOY_JWT_ISSUER; then
   PROVIDERS=$(last_with '^[[:space:]]*providers:')
   if [ -n "$PROVIDERS" ] && grep -q 'jwks.jwt-issuer.svc' "$PROVIDERS"; then
     echo "note: DEPLOY_JWT_ISSUER=false and $PROVIDERS trusts the local issuer." \
-      "The external API stays off." >&2
+      "The external API stays off, and with it its AgentCredential write routes on" \
+      "observability-basicauth.<domain>." >&2
     OVERRIDES+=(--set observabilityPlatformApi.enabled=false)
   fi
 fi

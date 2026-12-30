@@ -13,13 +13,18 @@ from datetime import datetime, timedelta, timezone
 import pytest
 import requests
 
+import grpc
+
 from conftest import (
     AGENT_HOSTS,
+    BASICAUTH_WRITES,
     RUN,
     TENANT,
     Gateway,
     auth,
+    basic,
     forwarded,
+    grpc_export,
     hostname,
     kubectl,
     namespace,
@@ -58,6 +63,17 @@ AGENT_READS = {
     "traces": (f"/tempo/api/v2/traces/{AGENT_TRACE_ID}", {}, AGENT_JOB),
 }
 DATASOURCES = ("gs-mimir", "gs-loki", "gs-tempo")
+# The data the run writes through the external API's Basic Auth hostname, and one read
+# per signal on the JWT hostname that only an answer with that data holds.
+BASICAUTH_JOB = f"{RUN}-basicauth"
+BASICAUTH_METRIC = "verify_basicauth"
+BASICAUTH_LINE = f"basicauth line from {RUN}"
+BASICAUTH_TRACE_ID = secrets.token_hex(16)
+BASICAUTH_READS = {
+    "metrics": ("/prometheus/api/v1/query", {"query": f'last_over_time({BASICAUTH_METRIC}{{job="{BASICAUTH_JOB}"}}[1h])'}, f'"job":"{BASICAUTH_JOB}"'),
+    "logs": ("/loki/api/v1/query_range", {"query": f'{{job="{BASICAUTH_JOB}"}}'}, BASICAUTH_LINE),
+    "traces": (f"/tempo/api/v2/traces/{BASICAUTH_TRACE_ID}", {}, BASICAUTH_JOB),
+}
 
 
 def items(kind: str, *args: str) -> list[dict]:
@@ -260,6 +276,85 @@ def test_agent_credential_write_metric(api, token, agent_data):
 
 def test_agent_credential_write_trace(api, token, agent_data):
     read(api, token, f"/tempo/api/v2/traces/{AGENT_TRACE_ID}", AGENT_JOB)
+
+
+# == Writes with the run's AgentCredentials on the external API's Basic Auth hostname
+#
+# The API serves its write paths there, checked against each backend's AgentCredentials.
+# The tests skip when the release renders no Basic Auth route. They are also `smoke`, so
+# the kind job of CI, which runs `smoke` only, runs them.
+
+
+@pytest.fixture(scope="module")
+def basicauth_data(basicauth, agent_credentials) -> None:
+    """Write one sample, one log line and one span through the Basic Auth hostname, each
+    with the run's AgentCredential of its backend. The retries also wait for the routes'
+    SecurityPolicies to hold the run's credentials."""
+    bodies = {
+        "metrics": otlp_gauge(BASICAUTH_METRIC, 7, BASICAUTH_JOB),
+        "logs": {"streams": [{"stream": {"job": BASICAUTH_JOB}, "values": [[now_ns(), BASICAUTH_LINE]]}]},
+        "traces": otlp_span(BASICAUTH_TRACE_ID, "verify-basicauth", BASICAUTH_JOB),
+    }
+    for backend, body in bodies.items():
+        path = BASICAUTH_WRITES[backend]
+        credential = agent_credentials[backend]
+        retry(120, lambda: basicauth.request("POST", path, headers={"X-Scope-OrgID": TENANT}, auth=credential, json=body).raise_for_status())
+
+
+@pytest.mark.smoke
+@pytest.mark.parametrize("backend", BASICAUTH_READS)
+def test_basicauth_write(api, token, basicauth_data, backend):
+    """The write through the Basic Auth hostname reads back through the JWT hostname."""
+    path, params, expected = BASICAUTH_READS[backend]
+    read(api, token, path, expected, params=params)
+
+
+@pytest.mark.smoke
+@pytest.mark.parametrize("backend", BASICAUTH_WRITES)
+def test_basicauth_rejects_no_credential(basicauth, basicauth_data, backend):
+    response = basicauth.request("POST", BASICAUTH_WRITES[backend], headers={"X-Scope-OrgID": TENANT}, json={})
+    assert response.status_code == 401, response.text
+
+
+@pytest.mark.smoke
+@pytest.mark.parametrize(
+    ("backend", "other"),
+    [(backend, other) for backend in BASICAUTH_WRITES for other in BASICAUTH_WRITES if other != backend],
+)
+def test_basicauth_rejects_other_backends_credential(basicauth, agent_credentials, basicauth_data, backend, other):
+    """A credential pushes to its own backend only."""
+    response = basicauth.request("POST", BASICAUTH_WRITES[backend], headers={"X-Scope-OrgID": TENANT}, auth=agent_credentials[other], json={})
+    assert response.status_code == 401, response.text
+
+
+@pytest.mark.smoke
+@pytest.mark.parametrize("backend", BASICAUTH_WRITES)
+def test_basicauth_rejects_no_tenant(basicauth, agent_credentials, basicauth_data, backend):
+    response = basicauth.request("POST", BASICAUTH_WRITES[backend], auth=agent_credentials[backend], json={})
+    assert response.status_code == 401, response.text
+
+
+@pytest.mark.smoke
+@pytest.mark.parametrize("signal", API_READS)
+def test_basicauth_rejects_agent_credential_reads(basicauth, agent_credentials, basicauth_data, signal):
+    """An AgentCredential reads nothing on the Basic Auth hostname. Where the API serves
+    hand-managed Basic Auth reads, their routes answer 401. Where it does not, no route
+    matches and the Gateway answers 404."""
+    path, params = API_READS[signal]
+    response = basicauth.request("GET", path, headers={"X-Scope-OrgID": TENANT}, auth=agent_credentials[signal], params=params)
+    assert response.status_code in (401, 404), response.text
+
+
+@pytest.mark.smoke
+def test_basicauth_grpc_export(basicauth, agent_credentials, basicauth_data):
+    """The OTLP/gRPC trace export reaches Tempo with the traces credential only.
+
+    Each call sends X-Scope-OrgID: without it no route matches, which would test the
+    routing, not the authentication."""
+    tenant = [("x-scope-orgid", TENANT)]
+    assert grpc_export(basicauth.hostname, tenant + [("authorization", basic(agent_credentials["traces"]))]) == grpc.StatusCode.OK
+    assert grpc_export(basicauth.hostname, tenant) == grpc.StatusCode.UNAUTHENTICATED
+    assert grpc_export(basicauth.hostname, tenant + [("authorization", basic(agent_credentials["metrics"]))]) == grpc.StatusCode.UNAUTHENTICATED
 
 
 # == Grafana

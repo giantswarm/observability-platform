@@ -3,20 +3,28 @@ Guards for the Observability Platform API. No resource or config is created from
 this template.
 
 The API chart requires:
-- JWT providers
+- JWT providers, unless the AgentCredential write routes are on. The API chart
+  then checks that every enabled backend has a Basic Auth route.
+- the observability-operator when the AgentCredential write routes are on: they
+  check the htpasswd Secrets it writes.
 - `global.domain` to be set.
 - the route namespaces and backend toggles to match the release namespace.
 Any of these condition missing will fail the render.
 */}}
 {{- if .Values.observabilityPlatformApi.enabled }}
 {{- $api := index .Values "observability-platform-api" }}
+{{- $agentWrites := and $api.basicAuth.enabled $api.basicAuth.agentCredential.enabled }}
 
 {{- if not .Values.global.domain }}
 {{- fail "observabilityPlatformApi.enabled is true but global.domain is empty. The API is served at observability.<global.domain> - see docs/EXTERNAL_API.md." }}
 {{- end }}
 
-{{- if not $api.auth.jwt.providers }}
-{{- fail "observabilityPlatformApi.enabled is true but observability-platform-api.auth.jwt.providers is empty, so the API chart renders no routes. Add at least one OIDC issuer - see docs/EXTERNAL_API.md." }}
+{{- if and (not $api.auth.jwt.providers) (not $agentWrites) }}
+{{- fail "observabilityPlatformApi.enabled is true but observability-platform-api.auth.jwt.providers is empty and the AgentCredential write routes are off, so the API chart renders no routes. Add at least one OIDC issuer, or turn on observability-platform-api.basicAuth.enabled and basicAuth.agentCredential.enabled - see docs/EXTERNAL_API.md." }}
+{{- end }}
+
+{{- if and $agentWrites (not .Values.observabilityOperator.enabled) }}
+{{- fail "observability-platform-api.basicAuth.agentCredential.enabled is true but observabilityOperator.enabled is false. The AgentCredential write routes check the htpasswd Secrets that the observability-operator writes into the monitoring namespace (values/observability-operator.yaml); without them every push gets a 500 - see docs/EXTERNAL_API.md." }}
 {{- end }}
 
 {{- if and $api.tempo.enabled (not .Values.tempo.enabled) }}

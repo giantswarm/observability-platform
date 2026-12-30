@@ -39,6 +39,7 @@ import time
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
+import grpc
 import pytest
 import requests
 from requests.adapters import HTTPAdapter
@@ -58,6 +59,14 @@ AGENT_HOSTS = {
     "logs": ("loki", "/loki/api/v1/push"),
     "traces": ("tempo", "/tempo/v1/traces"),
 }
+# The external API's AgentCredential write routes on its Basic Auth hostname: the write
+# path per backend. Tempo also takes OTLP/gRPC there, see grpc_export.
+BASICAUTH_WRITES = {
+    "metrics": "/otlp/v1/metrics",
+    "logs": "/loki/api/v1/push",
+    "traces": "/v1/traces",
+}
+TRACE_EXPORT = "/opentelemetry.proto.collector.trace.v1.TraceService/Export"
 
 
 @functools.cache
@@ -168,12 +177,20 @@ def read(api, token, path: str, expected: str, **kwargs):
     retry(300, check)
 
 
+class NoRoute(LookupError):
+    """The release renders no HTTPRoute for a role."""
+
+
 @functools.cache
 def hostname(role: str) -> str:
     """The route hostname of a role in the release namespace.
 
-    `api` is the external API, `grafana` is Grafana, `loki`, `mimir` and `tempo` are
-    the agent hosts. The charts label each HTTPRoute with the chart that owns it.
+    `api` is the external API's JWT hostname, `basicauth` its Basic Auth hostname,
+    `grafana` is Grafana, `loki`, `mimir` and `tempo` are the agent hosts. The charts
+    label each HTTPRoute with the chart that owns it. The API names its Basic Auth
+    routes with the suffix `-basicauth`; `basicauth` looks at its write routes only,
+    so hand-managed Basic Auth reads alone don't count. A role with no hostname raises
+    NoRoute.
     The role needs exactly one hostname. A failed lookup raises and stays uncached.
     """
     hosts: set[str] = set()
@@ -183,7 +200,13 @@ def hostname(role: str) -> str:
         labels = route["metadata"].get("labels", {})
         name = labels.get("app.kubernetes.io/name")
         if name == "observability-platform-api":
-            owner = "api"
+            route_name = route["metadata"]["name"]
+            if route_name.endswith("-write-api-basicauth"):
+                owner = "basicauth"
+            elif route_name.endswith("-basicauth"):
+                continue
+            else:
+                owner = "api"
         elif name == "grafana":
             owner = "grafana"
         elif name in ("loki", "mimir", "tempo") and labels.get("app.kubernetes.io/component") == "gateway":
@@ -192,6 +215,8 @@ def hostname(role: str) -> str:
             continue
         if owner == role:
             hosts.update(route["spec"].get("hostnames", []))
+    if not hosts:
+        raise NoRoute(f"The {role} HTTPRoutes in namespace {namespace()} have no hostname.")
     if len(hosts) != 1:
         raise LookupError(f"The {role} HTTPRoutes in namespace {namespace()} have {len(hosts)} hostnames: {sorted(hosts)}")
     return hosts.pop()
@@ -288,6 +313,7 @@ class Gateway:
     """
 
     def __init__(self, hostname: str):
+        self.hostname = hostname
         self.session = requests.Session()
         self.session.verify = inputs().get("OBS_CA_BUNDLE") or True
         address = inputs().get("OBS_GATEWAY_ADDRESS")
@@ -319,6 +345,40 @@ def grafana_admin() -> tuple[str, str]:
 @pytest.fixture(scope="session")
 def api() -> Gateway:
     return Gateway(hostname("api"))
+
+
+@pytest.fixture(scope="session")
+def basicauth() -> Gateway:
+    """The external API's Basic Auth hostname. Skips when the release renders no AgentCredential write route."""
+    try:
+        return Gateway(hostname("basicauth"))
+    except NoRoute:
+        pytest.skip(f"Namespace {namespace()} has no AgentCredential write route of the external API.")
+
+
+def basic(credential: tuple[str, str]) -> str:
+    """The Authorization header value of a username and password."""
+    return "Basic " + base64.b64encode(":".join(credential).encode()).decode()
+
+
+def grpc_export(host: str, metadata: list[tuple[str, str]]) -> grpc.StatusCode:
+    """Call the OTLP trace export with an empty request on a route hostname, and return its status.
+
+    Like Gateway, it connects to OBS_GATEWAY_ADDRESS when set, and sends the hostname as
+    SNI and authority, and checks the certificate against it. Metadata keys are lowercase.
+    """
+    ca = inputs().get("OBS_CA_BUNDLE")
+    credentials = grpc.ssl_channel_credentials(Path(ca).read_bytes() if ca else None)
+    address = inputs().get("OBS_GATEWAY_ADDRESS") or f"{host}:443"
+    options = [("grpc.ssl_target_name_override", host), ("grpc.default_authority", host)]
+    with grpc.secure_channel(address, credentials, options) as channel:
+        # No serializers: an empty ExportTraceServiceRequest is zero bytes.
+        export = channel.unary_unary(TRACE_EXPORT)
+        try:
+            export(b"", metadata=metadata, timeout=10)
+        except grpc.RpcError as error:
+            return error.code()
+    return grpc.StatusCode.OK
 
 
 @pytest.fixture(scope="session")

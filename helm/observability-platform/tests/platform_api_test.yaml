@@ -47,7 +47,24 @@ tests:
       observability-platform-api.auth.jwt.providers: []
     asserts:
       - failedTemplate:
-          errorPattern: 'observability-platform-api\.auth\.jwt\.providers is empty'
+          errorPattern: 'observability-platform-api\.auth\.jwt\.providers is empty and the AgentCredential write routes are off'
+
+  - it: passes without a JWT provider when the AgentCredential write routes are on
+    capabilities: *gateway
+    set:
+      observability-platform-api.auth.jwt.providers: []
+      observability-platform-api.basicAuth.agentCredential.enabled: true
+    asserts:
+      - notFailedTemplate: {}
+
+  - it: fails when the AgentCredential write routes are on and the operator is off
+    capabilities: *gateway
+    set:
+      observability-platform-api.basicAuth.agentCredential.enabled: true
+      observabilityOperator.enabled: false
+    asserts:
+      - failedTemplate:
+          errorPattern: 'basicAuth\.agentCredential\.enabled is true but observabilityOperator\.enabled is false'
 
   - it: fails when the Tempo route is on and Tempo is off
     capabilities: *gateway

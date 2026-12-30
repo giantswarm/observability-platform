@@ -14,6 +14,7 @@ dependencies = [
     "pykube-ng==23.6.0",
     "pytest-rerunfailures==16.7",
     "requests==2.34.2",
+    "grpcio==1.86.1",
 ]
 
 [tool.pytest.ini_options]

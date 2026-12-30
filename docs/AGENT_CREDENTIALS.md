@@ -5,8 +5,10 @@ and per backend. The observability-operator generates its password and adds it t
 htpasswd Secret. The Mimir, Loki and Tempo charts each serve their push paths on a hostname of their
 own, through their own gateway route, behind a SecurityPolicy that checks their backend's Secret.
 
-These pushes don't go through the [Observability Platform API](./EXTERNAL_API.md). Agents that
-also need to read use the API for that, with a JWT or its
+The [Observability Platform API](./EXTERNAL_API.md) can also take these pushes, with the same
+credentials, on one hostname for all three backends: `observability-basicauth.<global.domain>`.
+See [Agent writes with AgentCredentials](./EXTERNAL_API.md#agent-writes-with-agentcredentials).
+Agents that also need to read use the API for that, with a JWT or its
 [read-only basic auth](./EXTERNAL_API.md#read-only-basic-auth).
 
 An AgentCredential can **only push, and only to its own backend**.
@@ -142,7 +144,8 @@ rejects gRPC calls with `no org id`. Read the Secret into the agent, for example
 [ALLOY.md](./ALLOY.md) deploys Alloy with these credentials.
 
 Try a credential with `curl`. A `401` means the credential is wrong or belongs to another
-backend. The API answers `401` to every AgentCredential:
+backend. The API's JWT hostname, `observability.<global.domain>`, answers `401` to every
+AgentCredential, and its Basic Auth hostname takes them on write paths only:
 
 ```bash
 curl -sS -o /dev/null -w '%{http_code}\n' -u "$USERNAME:$PASSWORD" -H "X-Scope-OrgID: <tenant>" \

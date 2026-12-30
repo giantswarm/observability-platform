@@ -450,7 +450,7 @@ if (-not (Test-Crd 'objectstores.barmancloud.cnpg.io')) {
 }
 # Grafana's route, the agent write routes and the external API need Envoy Gateway.
 if (-not (Test-Crd 'securitypolicies.gateway.envoyproxy.io')) {
-  [Console]::Error.WriteLine("note: the cluster serves no Envoy Gateway CRDs. Grafana's route, the agent write routes and the external API stay off.")
+  [Console]::Error.WriteLine("note: the cluster serves no Envoy Gateway CRDs. Grafana's route, the agent write routes and the external API, with its AgentCredential write routes, stay off.")
   $Overrides += @('--set', 'grafana.grafana.route.main.enabled=false',
     '--set', 'mimir.routes.gateway.enabled=false', '--set', 'loki.gatewayRoute.enabled=false',
     '--set', 'tempo.routes.https.enabled=false', '--set', 'tempo.routes.grpc.enabled=false',
@@ -459,7 +459,7 @@ if (-not (Test-Crd 'securitypolicies.gateway.envoyproxy.io')) {
   # The last file that lists JWT providers sets them: lists replace, they don't merge.
   $providers = Get-LastWith '^\s*providers:'
   if ($providers -and (Test-FileMatch $providers 'jwks.jwt-issuer.svc')) {
-    [Console]::Error.WriteLine("note: DEPLOY_JWT_ISSUER=false and $providers trusts the local issuer. The external API stays off.")
+    [Console]::Error.WriteLine("note: DEPLOY_JWT_ISSUER=false and $providers trusts the local issuer. The external API stays off, and with it its AgentCredential write routes on observability-basicauth.<domain>.")
     $Overrides += @('--set', 'observabilityPlatformApi.enabled=false')
   }
 }
