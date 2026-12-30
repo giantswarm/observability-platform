@@ -177,6 +177,10 @@ def read(api, token, path: str, expected: str, **kwargs):
     retry(300, check)
 
 
+class NoRoute(LookupError):
+    """The release renders no HTTPRoute for a role."""
+
+
 @functools.cache
 def hostname(role: str) -> str:
     """The route hostname of a role in the release namespace.
@@ -184,7 +188,9 @@ def hostname(role: str) -> str:
     `api` is the external API's JWT hostname, `basicauth` its Basic Auth hostname,
     `grafana` is Grafana, `loki`, `mimir` and `tempo` are the agent hosts. The charts
     label each HTTPRoute with the chart that owns it. The API names its Basic Auth
-    routes with the suffix `-basicauth`.
+    routes with the suffix `-basicauth`; `basicauth` looks at its write routes only,
+    so hand-managed Basic Auth reads alone don't count. A role with no hostname raises
+    NoRoute.
     The role needs exactly one hostname. A failed lookup raises and stays uncached.
     """
     hosts: set[str] = set()
@@ -194,7 +200,13 @@ def hostname(role: str) -> str:
         labels = route["metadata"].get("labels", {})
         name = labels.get("app.kubernetes.io/name")
         if name == "observability-platform-api":
-            owner = "basicauth" if route["metadata"]["name"].endswith("-basicauth") else "api"
+            route_name = route["metadata"]["name"]
+            if route_name.endswith("-write-api-basicauth"):
+                owner = "basicauth"
+            elif route_name.endswith("-basicauth"):
+                continue
+            else:
+                owner = "api"
         elif name == "grafana":
             owner = "grafana"
         elif name in ("loki", "mimir", "tempo") and labels.get("app.kubernetes.io/component") == "gateway":
@@ -203,6 +215,8 @@ def hostname(role: str) -> str:
             continue
         if owner == role:
             hosts.update(route["spec"].get("hostnames", []))
+    if not hosts:
+        raise NoRoute(f"The {role} HTTPRoutes in namespace {namespace()} have no hostname.")
     if len(hosts) != 1:
         raise LookupError(f"The {role} HTTPRoutes in namespace {namespace()} have {len(hosts)} hostnames: {sorted(hosts)}")
     return hosts.pop()
@@ -335,13 +349,11 @@ def api() -> Gateway:
 
 @pytest.fixture(scope="session")
 def basicauth() -> Gateway:
-    """The external API's Basic Auth hostname. Skips when the release renders no Basic Auth route."""
+    """The external API's Basic Auth hostname. Skips when the release renders no AgentCredential write route."""
     try:
         return Gateway(hostname("basicauth"))
-    except LookupError as error:
-        if " have 0 hostnames" in str(error):
-            pytest.skip(f"Namespace {namespace()} has no Basic Auth route of the external API.")
-        raise
+    except NoRoute:
+        pytest.skip(f"Namespace {namespace()} has no AgentCredential write route of the external API.")
 
 
 def basic(credential: tuple[str, str]) -> str:

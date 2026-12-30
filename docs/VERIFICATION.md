@@ -168,7 +168,7 @@ exception: the run follows the `parentRefs` of the routes to the Gateways' names
 | Part | Lookup |
 | --- | --- |
 | External API hostname | HTTPRoutes with `app.kubernetes.io/name=observability-platform-api`, except those whose name ends in `-basicauth` |
-| External API Basic Auth hostname | HTTPRoutes with `app.kubernetes.io/name=observability-platform-api` whose name ends in `-basicauth`. The `test_basicauth_*` checks skip without one. |
+| External API Basic Auth hostname | HTTPRoutes with `app.kubernetes.io/name=observability-platform-api` whose name ends in `-write-api-basicauth`: the AgentCredential write routes. The `test_basicauth_*` checks skip without one, also where the API serves hand-managed Basic Auth reads only. |
 | Grafana hostname | HTTPRoutes with `app.kubernetes.io/name=grafana` |
 | Agent hostnames | HTTPRoutes with `app.kubernetes.io/name` `mimir`, `loki` or `tempo` and `app.kubernetes.io/component=gateway` |
 | Gateways | The `parentRefs` of the HTTPRoutes and GRPCRoutes, in the namespaces they name |
