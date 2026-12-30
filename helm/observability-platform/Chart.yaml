@@ -32,7 +32,7 @@ dependencies:
     repository: oci://gsoci.azurecr.io/charts/giantswarm
     condition: mimir.enabled
   - name: observability-platform-api
-    version: 0.6.0
+    version: 0.7.0
     repository: oci://gsoci.azurecr.io/charts/giantswarm
     condition: observabilityPlatformApi.enabled
   - name: tempo

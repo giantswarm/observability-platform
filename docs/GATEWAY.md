@@ -14,6 +14,7 @@ The platform serves these hostnames:
 | Hostname | Serves | Guide |
 | --- | --- | --- |
 | `observability.<domain>` | External API | [EXTERNAL_API.md](EXTERNAL_API.md) |
+| `observability-basicauth.<domain>` | External API, agent writes with AgentCredentials | [EXTERNAL_API.md](EXTERNAL_API.md#agent-writes-with-agentcredentials) |
 | `grafana.<domain>` | Grafana | [EXTERNAL_API.md](EXTERNAL_API.md) |
 | `mimir.<domain>` | Agent writes, metrics | [AGENT_CREDENTIALS.md](AGENT_CREDENTIALS.md) |
 | `write.loki.<domain>` | Agent writes, logs | [AGENT_CREDENTIALS.md](AGENT_CREDENTIALS.md) |
@@ -22,9 +23,9 @@ The platform serves these hostnames:
 The chart configures the routes itself. Leave out the hostnames of the routes you keep disabled.
 
 Grafana and the agent write routes attach to the same Gateway, on hostnames of their own:
-`grafana.<domain>`, `mimir.<domain>`, `write.loki.<domain>` and `tempo.<domain>`. This guide
-covers `observability.<domain>` only. To serve the others, the listener, its certificate and
-your DNS records must cover those hostnames too. See
+`observability-basicauth.<domain>`, `grafana.<domain>`, `mimir.<domain>`, `write.loki.<domain>`
+and `tempo.<domain>`. This guide covers `observability.<domain>` only. To serve the others,
+the listener, its certificate and your DNS records must cover those hostnames too. See
 [Expose Grafana over HTTPS](EXTERNAL_API.md#expose-grafana-over-https) and
 [AGENT_CREDENTIALS.md](AGENT_CREDENTIALS.md#point-the-routes-at-your-gateway).
 
@@ -64,7 +65,7 @@ The `http` listener serves the ACME HTTP-01 challenge. It accepts routes from th
 REGION=eu-west-1
 DOMAIN=example.com
 OBS_HOST=observability.$DOMAIN
-HOSTS="observability.$DOMAIN grafana.$DOMAIN mimir.$DOMAIN write.loki.$DOMAIN tempo.$DOMAIN"
+HOSTS="observability.$DOMAIN observability-basicauth.$DOMAIN grafana.$DOMAIN mimir.$DOMAIN write.loki.$DOMAIN tempo.$DOMAIN"
 HOSTED_ZONE_ID=<route53-hosted-zone-id>
 ACME_EMAIL=<you@example.com>
 ```

@@ -13,9 +13,9 @@ dependencies:
   version: 0.32.0
 - name: observability-platform-api
   repository: oci://gsoci.azurecr.io/charts/giantswarm
-  version: 0.6.0
+  version: 0.7.0
 - name: tempo
   repository: oci://gsoci.azurecr.io/charts/giantswarm
   version: 0.19.0
-digest: sha256:40a912e8e02cae02a99c86d7716a76ca150746a98fefd8cf301cf307a61477fe
-generated: "2026-12-14T19:32:03.55743079Z"
+digest: sha256:3b3e89b56249e57069c81c411f6d8919b1d69c471aba6b93d7d75ec0018f1f62
+generated: "2026-12-30T12:37:32.589735677+01:00"

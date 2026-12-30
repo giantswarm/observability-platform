@@ -1,0 +1,12 @@
+# The AgentCredential write routes of the external API on, with no OIDC issuer: the block docs/EXTERNAL_API.md gives.
+global:
+  domain: example.com
+observabilityPlatformApi:
+  enabled: true
+observability-platform-api:
+  basicAuth:
+    enabled: true
+    usersSecret:
+      name: ""
+    agentCredential:
+      enabled: true

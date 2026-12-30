@@ -304,8 +304,20 @@ defaultAlertmanagerConfig:
 # Prerequisites: Envoy Gateway and a Gateway that accepts routes from this
 # release's namespace. See docs/EXTERNAL_API.md.
 #
-# Every request needs a JWT from one of `auth.jwt.providers` and an
-# `X-Scope-OrgID` header naming the tenant.
+# Every request needs an `X-Scope-OrgID` header naming the tenant. On
+# `observability.<global.domain>`, requests need a JWT from one of
+# `auth.jwt.providers`. On `basicAuth.hostname`, agents push with
+# AgentCredentials when the AgentCredential write routes are on: they need no
+# OIDC issuer. Turn them on with all three of
+#
+#   observabilityPlatformApi.enabled: true
+#   observability-platform-api.basicAuth.enabled: true
+#   observability-platform-api.basicAuth.agentCredential.enabled: true
+#
+# and set `observability-platform-api.basicAuth.usersSecret.name: ""` unless you
+# also serve hand-managed Basic Auth reads. They need the observability-operator,
+# whose htpasswd Secrets in this release's namespace they check. See
+# docs/EXTERNAL_API.md.
 #
 # The routes use the release namespace and follow `loki.enabled` and
 # `mimir.enabled`. The values below name both as literals. The render fails when
@@ -314,7 +326,8 @@ defaultAlertmanagerConfig:
 observability-platform-api:
   auth:
     jwt:
-      # -- Trusted OIDC issuers. Required when `observabilityPlatformApi.enabled`.
+      # -- Trusted OIDC issuers. Required when `observabilityPlatformApi.enabled`,
+      # unless the AgentCredential write routes are on.
       # WARNING: nothing binds the tenant to the token. Any valid JWT from these
       # issuers reads and writes every tenant through `X-Scope-OrgID`.
       providers: []
@@ -325,6 +338,9 @@ observability-platform-api:
   # Gateway. If your HTTPS listener has another name, override these
   # `parentRefs`. See docs/EXTERNAL_API.md.
   basicAuth:
+    # -- Hostname of the Basic Auth routes: the AgentCredential writes and the
+    # hand-managed reads. It must differ from the JWT hostname. Takes Helm templates.
+    hostname: "observability-basicauth.{{ .Values.global.domain }}"
     parentRefs:
       - name: giantswarm-default
         namespace: envoy-gateway-system

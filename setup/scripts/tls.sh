@@ -5,13 +5,14 @@
 #
 #   tls.sh [hostname...]   writes a self-signed certificate for the hostnames, once
 #
-# The hostnames default to grafana.localhost, observability.localhost and the agent
-# write hostnames mimir.localhost, write.loki.localhost and tempo.localhost. The certificate
+# The hostnames default to grafana.localhost, observability.localhost, the Basic Auth
+# hostname observability-basicauth.localhost and the agent write hostnames
+# mimir.localhost, write.loki.localhost and tempo.localhost. The certificate
 # also covers 127.0.0.1, for a kind cluster that maps the Gateway to the host.
 set -euo pipefail
 
 DIR=/keys
-[ $# -gt 0 ] || set -- grafana.localhost observability.localhost mimir.localhost write.loki.localhost tempo.localhost
+[ $# -gt 0 ] || set -- grafana.localhost observability.localhost observability-basicauth.localhost mimir.localhost write.loki.localhost tempo.localhost
 
 mkdir -p "$DIR"
 if [ ! -f "$DIR/tls.crt" ]; then

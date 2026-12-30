@@ -51,8 +51,9 @@ backups on; the render fails until you do.
 - the chart in namespace `monitoring`, with `values-local.yaml` and `values/observability-platform.yaml`,
   on the `s3` backend with Garage
 - the external API, with Envoy Gateway and a JWKS server. See [EXTERNAL_API.md](./EXTERNAL_API.md).
-- the agent write routes, at `mimir.localhost`, `write.loki.localhost` and `tempo.localhost`,
-  with one AgentCredential per backend in namespace `agents` (`setup/config/agentcredentials.yaml`).
+- the external API's AgentCredential write routes, at `observability-basicauth.localhost`, and
+  the per-backend agent write routes, at `mimir.localhost`, `write.loki.localhost` and `tempo.localhost`,
+  both with one AgentCredential per backend in namespace `agents` (`setup/config/agentcredentials.yaml`).
   `make local-up` applies them after `setup/scripts/install.sh`. See [AGENT_CREDENTIALS.md](./AGENT_CREDENTIALS.md).
 
 `make local-up` runs `setup/scripts/install.sh` with every toggle of `setup/config/config.env` on.
@@ -100,8 +101,10 @@ curl --cacert setup/config/.keys/tls.crt https://grafana.localhost:8443/api/heal
 ```
 
 The signer creates the certificate once, when its pod starts, and keeps it. A cluster created
-before the agent write hostnames were added keeps a certificate without `mimir.localhost`,
-`write.loki.localhost` and `tempo.localhost`, so pushes to them fail TLS verification. Run
+before a hostname was added keeps a certificate without it, so requests to it fail TLS
+verification: `mimir.localhost`, `write.loki.localhost` and `tempo.localhost` were added with
+the agent write routes, `observability-basicauth.localhost` with the API's AgentCredential
+write routes. Run
 `make local-down` and `make local-up` to get a new one.
 
 Garage keeps its data and its buckets in an `emptyDir`: restarting the `garage` pod

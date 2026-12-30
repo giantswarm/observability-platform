@@ -17,7 +17,7 @@ A pytest marker selects a set of checks. `make verify` selects `smoke` and `veri
 | Marker | Checks | Purpose | Default |
 | --- | --- | --- | --- |
 | `smoke` | 12 | Proves that the platform is up: workloads ready, Grafana up on PostgreSQL, one write and read per signal | yes |
-| `verify` | 31 | Proves that the platform works: health, rejections, AgentCredentials, Grafana, rulers | yes |
+| `verify` | 50 | Proves that the platform works: health, rejections, AgentCredentials, Grafana, rulers | yes |
 | `slow` | 3 | Proves that Mimir, Loki and Tempo serve reads from the object store | no |
 | `disruptive` | 1 | Proves that a Grafana dashboard survives a restart of Grafana | no |
 
@@ -29,7 +29,8 @@ What each marker checks:
 | Health: PersistentVolumeClaims, OOMKills, routes, Gateways | | yes | | |
 | External API: one write and read per signal | yes | | | |
 | External API: rejections | no token | garbage token, no tenant, AgentCredential | | |
-| AgentCredentials | `logs` | `metrics`, `traces`, rejections | | |
+| AgentCredentials, agent hosts | `logs` | `metrics`, `traces`, rejections | | |
+| AgentCredentials, external API's Basic Auth hostname | | one write per signal, OTLP/gRPC, rejections | | |
 | Grafana | health, login, PostgreSQL | datasources, queries, wrong password | | dashboard after a restart |
 | Rulers | | yes | | |
 | Reads from the object store | | | yes | |
@@ -73,8 +74,8 @@ The 4 random hex characters tell apart two runs that start in the same second.
 
 - It names the run's namespace and the rule namespace of the run.
 - It is the `job` label of the test data and the `service.name` resource attribute of its OTLP
-  writes, or their prefix: `<run id>-agent`, `<run id>-backfill`, `<run id>-basic` and
-  `<run id>-store`.
+  writes, or their prefix: `<run id>-agent`, `<run id>-backfill`, `<run id>-basic`,
+  `<run id>-basicauth` and `<run id>-store`.
 - The recording rules of the run carry the label `run=<run id>`.
 
 Teardown deletes:
@@ -166,7 +167,8 @@ exception: the run follows the `parentRefs` of the routes to the Gateways' names
 
 | Part | Lookup |
 | --- | --- |
-| External API hostname | HTTPRoutes with `app.kubernetes.io/name=observability-platform-api` |
+| External API hostname | HTTPRoutes with `app.kubernetes.io/name=observability-platform-api`, except those whose name ends in `-basicauth` |
+| External API Basic Auth hostname | HTTPRoutes with `app.kubernetes.io/name=observability-platform-api` whose name ends in `-basicauth`. The `test_basicauth_*` checks skip without one. |
 | Grafana hostname | HTTPRoutes with `app.kubernetes.io/name=grafana` |
 | Agent hostnames | HTTPRoutes with `app.kubernetes.io/name` `mimir`, `loki` or `tempo` and `app.kubernetes.io/component=gateway` |
 | Gateways | The `parentRefs` of the HTTPRoutes and GRPCRoutes, in the namespaces they name |
@@ -311,6 +313,12 @@ checks the cluster, with a 10 s request timeout and a 30 s timeout.
 | `test_agent_host_rejects_no_credential` | Each agent host rejects a push without a credential. | `401` |
 | `test_agent_host_has_no_read_path` | Each agent host serves no read path. | The API returns the run's data. The same read on the agent host, with a valid credential, gets `404`. |
 | `test_agent_credential_write_metric`, `test_agent_credential_write_trace` | The run's `metrics` and `traces` AgentCredentials push. | OTLP/HTTP JSON to the agent host, read back through the API |
+| `test_basicauth_write` | The run's AgentCredentials push through the external API's Basic Auth hostname, per signal. | OTLP/HTTP JSON or Loki push to the Basic Auth hostname, read back through the API |
+| `test_basicauth_rejects_no_credential` | Each write route of the Basic Auth hostname rejects a push without a credential. | `401` |
+| `test_basicauth_rejects_other_backends_credential` | A credential pushes to its own backend only. | `401` with each other backend's credential |
+| `test_basicauth_rejects_no_tenant` | Each write route of the Basic Auth hostname rejects a push without `X-Scope-OrgID`. | `401` |
+| `test_basicauth_rejects_agent_credential_reads` | An AgentCredential reads nothing on the Basic Auth hostname, per signal. | `401` from the hand-managed read routes, or `404` without them |
+| `test_basicauth_grpc_export` | The OTLP/gRPC trace export reaches Tempo with the `traces` credential only. | Empty export with `X-Scope-OrgID`: `OK` with it, `UNAUTHENTICATED` with none or the `metrics` credential |
 | `test_grafana_rejects_wrong_password` | Grafana rejects a wrong admin password. | `401` |
 | `test_grafana_datasource_health` | The datasources `gs-mimir`, `gs-loki` and `gs-tempo` pass their health check. | `GET /api/datasources/uid/<uid>/health` |
 | `test_grafana_query` | Each datasource returns the run's data. | `POST /api/ds/query` over the last hour, match on a returned field |
