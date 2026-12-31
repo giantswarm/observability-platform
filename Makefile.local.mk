@@ -65,13 +65,16 @@ INSTALLER_VERSION ?= $(shell sed -n 's/^version: //p' helm/observability-platfor
 INSTALLER_NAME = observability-platform-installer-$(INSTALLER_VERSION)
 INSTALLER_FILES := README.md LICENSE CHANGELOG.md DCO SECURITY.md docs setup values \
   helm/observability-platform/values-local.yaml ':!docs/LOCAL_DEV.md'
+# A release candidate installer points PLATFORM_CHART at charts/giantswarm/rc, where CI
+# pushes release candidates, for Giant Swarm only.
+INSTALLER_RC_CHART = $(if $(findstring -rc.,$(INSTALLER_VERSION)),-e '/^PLATFORM_CHART=/s|/charts/giantswarm/|/charts/giantswarm/rc/|')
 
 installer: ## Package the install script, its config, the values and the docs into build/observability-platform-installer-<version>.tar.gz.
 	rm -rf build/$(INSTALLER_NAME) build/$(INSTALLER_NAME).tar.gz
 	mkdir -p build/$(INSTALLER_NAME)
 	# Tracked files only: no local keys, no untracked notes.
 	git ls-files -z $(INSTALLER_FILES) | tar --null -T - -cf - | tar -xf - -C build/$(INSTALLER_NAME)
-	sed 's/^PLATFORM_CHART_VERSION=.*/PLATFORM_CHART_VERSION=$(INSTALLER_VERSION)/' \
+	sed -e 's/^PLATFORM_CHART_VERSION=.*/PLATFORM_CHART_VERSION=$(INSTALLER_VERSION)/' $(INSTALLER_RC_CHART) \
 	  setup/config/config.env > build/$(INSTALLER_NAME)/setup/config/config.env
 	tar -czf build/$(INSTALLER_NAME).tar.gz -C build $(INSTALLER_NAME)
 	rm -rf build/$(INSTALLER_NAME)

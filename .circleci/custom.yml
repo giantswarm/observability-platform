@@ -35,6 +35,12 @@ jobs:
       - run: ./tests/installer/run.ps1
   # Push the chart that build-chart packaged to the private registry.
   push-chart-release:
+    parameters:
+      # Customers read charts/giantswarm/observability-platform. Release candidates go
+      # to charts/giantswarm/rc/observability-platform, for Giant Swarm only.
+      repository:
+        type: string
+        default: charts/giantswarm
     executor: architect/app-build-suite
     resource_class: small
     steps:
@@ -45,7 +51,7 @@ jobs:
           command: |
             printf '%s\n' "$ACR_GSOCIPRIVATE_PASSWORD" \
               | helm registry login gsociprivate.azurecr.io --username "$ACR_GSOCIPRIVATE_USERNAME" --password-stdin
-            helm push observability-platform-*.tgz oci://gsociprivate.azurecr.io/charts/giantswarm
+            helm push observability-platform-*.tgz oci://gsociprivate.azurecr.io/<< parameters.repository >>
 
 workflows:
   build:
@@ -92,5 +98,16 @@ workflows:
           filters:
             tags:
               only: /^v[0-9]+\.[0-9]+\.[0-9]+$/
+            branches:
+              ignore: /.*/
+      - push-chart-release:
+          name: push-chart-rc
+          context: architect
+          repository: charts/giantswarm/rc
+          requires:
+            - build-chart
+          filters:
+            tags:
+              only: /^v[0-9]+\.[0-9]+\.[0-9]+-rc\.[0-9]+$/
             branches:
               ignore: /.*/

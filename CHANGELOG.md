@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Deploy Grafana Alloy from a sample that sends its own metrics, logs and traces to the platform.
+- Publish release candidates of the Platform chart to `oci://gsociprivate.azurecr.io/charts/giantswarm/rc/observability-platform`, for Giant Swarm only.
 
 ### Changed
 
